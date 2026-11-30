@@ -5371,6 +5371,25 @@ async function _cargarCategoriasExtraGestion() {
         NICHO_LABEL_PEDLISTA[c.id] = c.nombre || c.id;
     });
     _inyectarCintasCategoriasExtra(cats);
+
+    // 🆕 Nombres de categorías clásicas renombrados desde pedidos.html —
+    // mismo endpoint, campo "nombresFijos" (ya viene en esta misma
+    // respuesta, no hace falta un segundo fetch). Actualiza
+    // NICHO_LABEL_PEDLISTA (de donde ya leen los demás lugares del panel)
+    // y el texto de los 10 botones de pestaña fijos, sin tocar su badge.
+    const nombresFijos = (res && res.ok && res.nombresFijos) || {};
+    window._nombresCategoriaOverride = nombresFijos;
+    CATS_CLASICAS.forEach(id => {
+        if (!nombresFijos[id]) return;
+        NICHO_LABEL_PEDLISTA[id] = nombresFijos[id];
+        const btn = document.getElementById('tbtn-' + id);
+        if (btn && btn.firstChild && btn.firstChild.nodeType === Node.TEXT_NODE) {
+            btn.firstChild.nodeValue = nombresFijos[id] + ' ';
+        }
+    });
+}
+function nombreCat(id, nombrePorDefecto) {
+    return (window._nombresCategoriaOverride && window._nombresCategoriaOverride[id]) || nombrePorDefecto;
 }
 
 // Agrega al drawer #cat-confirm-drawer un .cat-group por cada categoría
@@ -6962,10 +6981,10 @@ function renderStatsView() {
         });
     });
 
-    const nichoLabels = { calzados:'Calzados Importados', perfumes:'Perfumería', belleza:'Belleza y Cuidado Personal', bazar:'Bazar', jugueteria:'Juguetería', libreria:'Librería', lenceria:'Conjuntos/Lencería', indumentaria:'Remeras Premium brn', suplementos:'Salud/Suplementos', multishop:'Multishop' };
+    const nichoLabels = { calzados:nombreCat('calzados','Calzados Importados'), perfumes:nombreCat('perfumes','Perfumería'), belleza:nombreCat('belleza','Belleza y Cuidado Personal'), bazar:nombreCat('bazar','Bazar'), jugueteria:nombreCat('jugueteria','Juguetería'), libreria:nombreCat('libreria','Librería'), lenceria:nombreCat('lenceria','Conjuntos/Lencería'), indumentaria:nombreCat('indumentaria','Remeras Premium brn'), suplementos:nombreCat('suplementos','Salud/Suplementos'), multishop:nombreCat('multishop','Multishop') };
     // Nombres cortos para el grid compacto — se ven completos igual, solo
     // más breves para que quepan sin cortarse en tarjetas chicas.
-    const nichoLabelsCortos = { calzados:'Calzados Imp.', perfumes:'Perfumería', belleza:'Belleza y C.P.', bazar:'Bazar', jugueteria:'Juguetería', libreria:'Librería', lenceria:'Lencería', indumentaria:'Remeras Premium', suplementos:'Suplementos', multishop:'Multishop' };
+    const nichoLabelsCortos = { calzados:nombreCat('calzados','Calzados Imp.'), perfumes:nombreCat('perfumes','Perfumería'), belleza:nombreCat('belleza','Belleza y C.P.'), bazar:nombreCat('bazar','Bazar'), jugueteria:nombreCat('jugueteria','Juguetería'), libreria:nombreCat('libreria','Librería'), lenceria:nombreCat('lenceria','Lencería'), indumentaria:nombreCat('indumentaria','Remeras Premium'), suplementos:nombreCat('suplementos','Suplementos'), multishop:nombreCat('multishop','Multishop') };
     // 🆕 Cada categoría dinámica usa su nombre real (NICHO_LABEL_PEDLISTA,
     // ya poblado por _cargarCategoriasExtraGestion()) tanto en la versión
     // larga como en la corta — no hay versión "corta" especial para estas,
@@ -7223,16 +7242,16 @@ function renderGananciasView() {
     if (hayDatos) {
         html += `<div class="section-block"><h2 class="section-title">Ganancia por categoría</h2><div class="mini-list">`;
         const nichos = [
-            { k:'perfumes', l:'Perfumería' },
-            { k:'belleza', l:'Belleza y Cuidado Personal' },
-            { k:'calzados', l:'Calzados Importados' },
-            { k:'bazar', l:'Bazar' },
-            { k:'jugueteria', l:'Juguetería' },
-            { k:'libreria', l:'Librería' },
-            { k:'lenceria', l:'Conjuntos/Lencería' },
-            { k:'indumentaria', l:'Remeras Premium brn' },
-            { k:'suplementos', l:'Salud/Suplementos' },
-            { k:'multishop', l:'Multishop' }
+            { k:'perfumes', l:nombreCat('perfumes','Perfumería') },
+            { k:'belleza', l:nombreCat('belleza','Belleza y Cuidado Personal') },
+            { k:'calzados', l:nombreCat('calzados','Calzados Importados') },
+            { k:'bazar', l:nombreCat('bazar','Bazar') },
+            { k:'jugueteria', l:nombreCat('jugueteria','Juguetería') },
+            { k:'libreria', l:nombreCat('libreria','Librería') },
+            { k:'lenceria', l:nombreCat('lenceria','Conjuntos/Lencería') },
+            { k:'indumentaria', l:nombreCat('indumentaria','Remeras Premium brn') },
+            { k:'suplementos', l:nombreCat('suplementos','Salud/Suplementos') },
+            { k:'multishop', l:nombreCat('multishop','Multishop') }
         ];
         // 🆕 FIX: antes esta lista era fija, así que una categoría creada
         // con "Agregar Categoría" (ej. "mascotas") nunca tenía su propia
