@@ -108,6 +108,7 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
 .member-row>div:first-child{min-width:0; flex:1}
 .member-row .m-name{font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .member-row .m-sub{font-size:10.5px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.member-row .m-cat{font-size:9.5px; font-weight:600; color:var(--text2); opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .toast{
     position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
     background:var(--surface2); border:1px solid var(--border2); color:var(--text);
@@ -571,7 +572,8 @@ function _rerenderListaRevendedores(idLista) {
     } else {
         html += pageItems.map(r => `<div class="member-row">
             <div><div class="m-name">${esc(r.nombre)}</div>
-            <div class="m-sub">${esc(r.whatsapp || r.codigo || '')}</div></div>
+            <div class="m-sub">${esc(r.whatsapp || r.codigo || '')}</div>
+            ${r.categoriaLabel ? `<div class="m-cat">${esc(r.categoriaLabel)}</div>` : ''}</div>
             <button class="btn btn-sm btn-primary" onclick="${st.onInvitar}('${esc(r.codigo)}')">Invitar</button>
         </div>`).join('');
 
