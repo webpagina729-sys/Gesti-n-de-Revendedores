@@ -697,7 +697,26 @@ async function googleReg() {
     await verificarAntiBot();
     const res = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
     const u = res.user;
-    const existe = await fetch(WORKER_DATOS + '/api/perfil?uid=' + u.uid).then(r => r.ok ? r.json() : null).catch(() => null);
+    // 🔒 FIX: antes un error de servidor/red (no un 404 confirmado) se
+    // trataba igual que "no existe cuenta" y disparaba crearCuentaEnPlataforma
+    // para una cuenta de Google que en realidad ya existe (riesgo de registro duplicado).
+    let huboErrorServidorReg = false;
+    let existe = null;
+    try {
+      const rExiste = await fetch(WORKER_DATOS + '/api/perfil?uid=' + u.uid);
+      if (rExiste.ok) {
+        existe = await rExiste.json();
+      } else if (rExiste.status !== 404) {
+        huboErrorServidorReg = true;
+      }
+    } catch (_) {
+      huboErrorServidorReg = true;
+    }
+    if (huboErrorServidorReg) {
+      registrando = false;
+      showErr('e-reg', 'No pudimos verificar tu cuenta (error de conexión). Probá de nuevo en unos segundos.');
+      return;
+    }
     if (!(existe && existe.ok && existe.perfil && existe.perfil.codigoVendedor)) {
       const partes = (u.displayName || '').trim().split(/\s+/);
       await crearCuentaEnPlataforma(u, {
@@ -1204,7 +1223,41 @@ function _cargarAvisoPlataforma() {
 // ═════════════ Sesión ═════════════
 async function iniciarSesionUI(user) {
   // Hay sesión: ¿es revendedor de la plataforma?
-  const p = await fetch(WORKER_DATOS + '/api/perfil?uid=' + user.uid).then(r => r.ok ? r.json() : null).catch(() => null);
+  // 🔒 FIX: antes cualquier error de servidor/red (no solo un 404
+  // confirmado) se trataba igual que "no es revendedor", cerrando la
+  // sesión de una cuenta real — y esto se dispara en CADA carga de
+  // página (onAuthStateChanged), no solo al loguearse.
+  let huboErrorServidor = false;
+  let p = null;
+  try {
+    const r = await fetch(WORKER_DATOS + '/api/perfil?uid=' + user.uid);
+    if (r.ok) {
+      p = await r.json();
+    } else if (r.status !== 404) {
+      huboErrorServidor = true;
+    }
+  } catch (_) {
+    huboErrorServidor = true;
+  }
+  if (huboErrorServidor) {
+    // No hay ninguna confirmación real — se deja la sesión como estaba,
+    // sin cerrarla ni mostrar un error de "cuenta no encontrada".
+    console.warn('No se pudo verificar la cuenta (error de servidor) — se reintentará más tarde.');
+    // 🔧 FIX: antes esto dejaba al usuario viendo el spinner "Cargando..."
+    // (vista inicial v-load) para siempre, sin mensaje ni forma de
+    // recuperarse salvo recargar manualmente. Ahora se muestra un aviso
+    // con botón "Reintentar" dentro de esa misma vista, sin tocar la
+    // sesión ni la lógica de iniciarSesionUI.
+    const loadEl = $('v-load');
+    if (loadEl && !loadEl.querySelector('#btn-reintentar-afiliados')) {
+      loadEl.innerHTML =
+        '<div style="text-align:center;padding:0 24px">' +
+        '<div style="font-size:13px;color:var(--text2,#666);margin-bottom:12px">No pudimos verificar tu cuenta (error de conexión).</div>' +
+        '<button id="btn-reintentar-afiliados" class="btn sm" style="width:auto" onclick="window.location.reload()">Reintentar</button>' +
+        '</div>';
+    }
+    return;
+  }
   if (!(p && p.ok && p.perfil && p.perfil.codigoVendedor)) {
     await auth.signOut().catch(() => {});
     vista('v-auth'); verTab('log'); showErr('e-log', 'No encontramos una cuenta de revendedor con ese acceso. Creá tu cuenta primero.');
