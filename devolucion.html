@@ -178,7 +178,7 @@ textarea{resize:vertical;min-height:90px}
         </label>
         <p style="margin:8px 0 0 30px"><a href="https://politicarevendedor.tuweb.workers.dev/" target="_blank" rel="noopener" style="color:#0066ff;font-weight:600;text-decoration:underline">Leer políticas de devoluciones</a></p>
 
-        <div id="turnstile-reclamo" class="cf-turnstile" data-sitekey="0x4AAAAAAEuP7UTtW1odDnHM" data-size="normal" data-execution="execute" data-callback="onTurnstileReclamoOk" style="margin-top:16px"></div>
+        <div id="turnstile-reclamo" class="cf-turnstile" data-sitekey="0x4AAAAAAEuP7UTtW1odDnHM" data-size="normal" data-execution="execute" data-callback="onTurnstileReclamoOk" data-error-callback="onTurnstileReclamoError" style="margin-top:16px"></div>
 
         <button type="submit" class="submit" id="btnEnviar">Enviar reclamo</button>
         <div class="msg" id="msg"></div>
@@ -284,6 +284,14 @@ renderProductos();
 // ── Turnstile
 let resolverTurnstile = null;
 window.onTurnstileReclamoOk = (token) => { if (resolverTurnstile) { resolverTurnstile(token); resolverTurnstile = null; } };
+// 🔧 NUEVO: si el widget de Turnstile falla en cargar/renderizar (por
+// ejemplo, el dominio actual no está autorizado para este sitekey en el
+// dashboard de Cloudflare), antes había que esperar los 12 segundos
+// completos del timeout para que el envío del formulario pudiera seguir
+// adelante — daba la sensación de que "no dejaba enviar". El Worker que
+// valida el código de revendedor NUNCA exige este token para nada, así
+// que es seguro continuar de inmediato en vez de esperar.
+window.onTurnstileReclamoError = () => { if (resolverTurnstile) { resolverTurnstile(''); resolverTurnstile = null; } };
 function obtenerTokenTurnstile() {
   return new Promise((resolve) => {
     try {
@@ -291,12 +299,16 @@ function obtenerTokenTurnstile() {
       resolverTurnstile = resolve;
       turnstile.reset('#turnstile-reclamo');
       turnstile.execute('#turnstile-reclamo');
-      setTimeout(() => { if (resolverTurnstile) { resolverTurnstile = null; resolve(''); } }, 12000);
+      setTimeout(() => { if (resolverTurnstile) { resolverTurnstile = null; resolve(''); } }, 8000);
     } catch (e) { resolve(''); }
   });
 }
 
 // ── Validar código contra el worker
+// 🔒 FIX: antes un error de red/servidor devolvía `false`, igual que un
+// código realmente inexistente, mostrando "código no registrado" cuando
+// en realidad no se pudo verificar. Ahora se distingue con un objeto
+// { valido, huboErrorServidor } en vez de un booleano simple.
 async function validarCodigo(codigo, turnstileToken) {
   try {
     const res = await fetch(`${WORKER}/api/validar-codigo-existe`, {
@@ -304,10 +316,10 @@ async function validarCodigo(codigo, turnstileToken) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ codigo: codigo.trim().replace(/\s+/g, ''), turnstileToken })
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { valido: false, huboErrorServidor: true };
     const data = await res.json();
-    return !!(data && data.valido);
-  } catch (e) { return false; }
+    return { valido: !!(data && data.valido), huboErrorServidor: false };
+  } catch (e) { return { valido: false, huboErrorServidor: true }; }
 }
 
 // ── Enviar
@@ -344,8 +356,13 @@ $('form').addEventListener('submit', async (ev) => {
   btn.disabled = true; btn.textContent = 'Enviando…';
   try {
     const token = await obtenerTokenTurnstile();
-    const ok = await validarCodigo(v.codigoRevendedor, token);
-    if (!ok) { btn.disabled = false; btn.textContent = 'Enviar reclamo'; return error('El código de revendedor no está registrado. Revisalo e intentá de nuevo.'); }
+    const { valido, huboErrorServidor } = await validarCodigo(v.codigoRevendedor, token);
+    if (!valido) {
+      btn.disabled = false; btn.textContent = 'Enviar reclamo';
+      return error(huboErrorServidor
+        ? 'No pudimos verificar tu código (error de conexión). Probá de nuevo en unos segundos.'
+        : 'El código de revendedor no está registrado. Revisalo e intentá de nuevo.');
+    }
 
     const imagenes = await Promise.all(archivos.map(archivoABase64));
 
