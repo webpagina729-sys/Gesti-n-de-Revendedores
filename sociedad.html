@@ -452,6 +452,20 @@ function irALogin() {
         '</div>';
 }
 
+// 🔒 FIX: un error de red/Firestore al resolver la sesión (catch del
+// onAuthStateChanged) no significa que el usuario no tenga sesión — antes
+// se trataba igual que "no hay sesión" y mostraba "Necesitás iniciar
+// sesión", pudiendo sacar a un usuario realmente logueado. Ahora se
+// muestra un mensaje de error con un botón para reintentar, sin afirmar
+// que falta iniciar sesión.
+function _mostrarErrorCargaSociedades() {
+    document.getElementById('loadingScreen').innerHTML =
+        '<div style="text-align:center;padding:0 24px">' +
+        '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">No pudimos cargar tu sesión (error de conexión). Probá de nuevo.</div>' +
+        '<button class="btn btn-primary" style="width:auto" onclick="window.location.reload()">Reintentar</button>' +
+        '</div>';
+}
+
 _auth.onAuthStateChanged(async (fbUser) => {
     if (!fbUser) { irALogin(); return; }
     try {
@@ -489,7 +503,7 @@ _auth.onAuthStateChanged(async (fbUser) => {
         _checkRetornoMercadoPago();
     } catch (e) {
         console.error(e);
-        irALogin();
+        _mostrarErrorCargaSociedades();
     }
 });
 
@@ -971,8 +985,13 @@ async function pagarLote(sociedadId) {
     if (btn) { btn.disabled = true; btn.textContent = 'Generando pago...'; }
     try {
         const returnBase = window.location.origin + window.location.pathname;
+        // 🔒 NUEVO: el worker ahora exige probar que realmente sos el dueño
+        // de "miCodigo" (antes confiaba en el valor tal cual). Mismo token
+        // de sesión que ya usa el resto del proyecto.
+        const _idTokenPago = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/pagar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenPago },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo, returnBase })
         });
         const data = await res.json();
@@ -1009,8 +1028,13 @@ async function _checkRetornoMercadoPago() {
     toast('Confirmando el pago...', true);
     for (let intento = 0; intento < 6; intento++) {
         try {
+            // 🔒 NUEVO: mismo motivo que en pagarLote() — el worker ahora exige
+            // probar con el token de sesión que sos el creador o un integrante
+            // aceptado de esta sociedad.
+            const _idTokenConf = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
             const res = await fetch(`${WORKER_SOCIEDADES}/confirmar-pago`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenConf },
                 body: JSON.stringify({ sociedadId })
             });
             const data = await res.json();
