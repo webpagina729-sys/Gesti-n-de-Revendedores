@@ -4185,6 +4185,29 @@ async function _buscarUsuarioPorEmail(email, fbUser) {
 }
 
 async function _crearUsuarioRevendedorDesdeGoogle(uid, fbUser) {
+    // 🔒 FIX: antes, si _leerUsuarioPorUid/_buscarUsuarioPorEmail fallaban
+    // por un error transitorio (no porque la cuenta no existiera), esta
+    // función igual escribía acá con merge:true — y SÍ pisa cualquier
+    // campo presente en "data" (nombre/apellido/email/codigoVendedor)
+    // aunque el documento ya tuviera otros valores reales guardados. Se
+    // agrega una lectura directa de control: si el documento YA existe,
+    // nunca se reescribe nada — se devuelve tal cual está (mismo criterio
+    // que ya usa handleCrearCuenta en el worker: nunca pisa una cuenta
+    // existente). Solo se crea de verdad si el documento genuinamente no
+    // existe.
+    try {
+        const yaExiste = await _db.collection('usuarios').doc(uid).get();
+        if (yaExiste && yaExiste.exists) {
+            return _normalizarVendedor(uid, fbUser, yaExiste.data() || {});
+        }
+    } catch (_) {
+        // No se pudo confirmar si existe (error transitorio) — no se
+        // arriesga a crear una cuenta duplicada/pisar datos reales. Se
+        // relanza (en vez de devolver null) para que _resolverVendedor
+        // pueda distinguir esto de una confirmación real de "no existe".
+        throw new Error('error_verificacion_crear');
+    }
+
     const codigoVendedor = _generarCodigoVendedorDesdeUid(uid);
     if (!codigoVendedor) return null;
     const displayName = fbUser?.displayName || '';
@@ -4202,20 +4225,30 @@ async function _crearUsuarioRevendedorDesdeGoogle(uid, fbUser) {
 
 // Resuelve el mismo revendedor que usa la web principal: usuarios/{uid}, email y código RW-UID.
 async function _resolverVendedor(uid, fbUser) {
+    // 🔒 FIX: antes, un error transitorio (Firestore caído, red, etc.) en
+    // cualquiera de estos 4 intentos se trataba exactamente igual que una
+    // confirmación real de que la cuenta no existe — los 3 llamadores
+    // (onAuthStateChanged/doGoogleLogin/doEmailLogin) cerraban la sesión y
+    // mostraban "no encontramos tu cuenta" para una cuenta real. Ahora se
+    // distingue: si TODOS los intentos fallaron por error (no por una
+    // confirmación real), se tira un error distinto para que los
+    // llamadores NO cierren la sesión ni muestren ese mensaje destructivo.
+    let huboErrorServidor = false;
+
     try {
         const directo = await _leerUsuarioPorUid(uid, fbUser);
         if (directo) return directo;
-    } catch(_) {}
+    } catch(_) { huboErrorServidor = true; }
 
     try {
         const porEmail = await _buscarUsuarioPorEmail(fbUser?.email || '', fbUser);
         if (porEmail) return porEmail;
-    } catch(_) {}
+    } catch(_) { huboErrorServidor = true; }
 
     try {
         const creado = await _crearUsuarioRevendedorDesdeGoogle(uid, fbUser);
         if (creado) return creado;
-    } catch(_) {}
+    } catch(_) { huboErrorServidor = true; }
 
     try {
         const res = await fetch(`${WORKER_MAYORISTA}/api/login-vendedor-uid`, {
@@ -4226,10 +4259,13 @@ async function _resolverVendedor(uid, fbUser) {
         if (res.ok) {
             const data = await res.json().catch(() => null);
             if (data && (data.codigoVendedor || data.codigo)) return _normalizarVendedor(uid, fbUser, data);
+            // success:false/sin vendedor con 200 OK es una confirmación real.
+        } else {
+            huboErrorServidor = true;
         }
-    } catch(_) {}
+    } catch(_) { huboErrorServidor = true; }
 
-    throw new Error('no_revendedor');
+    throw new Error(huboErrorServidor ? 'error_verificacion' : 'no_revendedor');
 }
 
 function _guardarSesion(uid, data, fbUser) {
@@ -4326,7 +4362,15 @@ _auth.onAuthStateChanged(async (fbUser) => {
         _guardarSesion(fbUser.uid, data, fbUser);
         showMain();
         loadData();
-    } catch(_) {
+    } catch(e) {
+        // 🔒 FIX: no se pudo verificar por un error de servidor (no es una
+        // confirmación real de que la cuenta no existe) — no se cierra la
+        // sesión, se deja la pantalla de carga y se reintentará solo en la
+        // próxima vez que dispare onAuthStateChanged (recargar la página).
+        if (e && e.message === 'error_verificacion') {
+            console.warn('No se pudo verificar la cuenta (error de servidor) — se mantiene la sesión.');
+            return;
+        }
         loginErr('No encontramos tu cuenta de revendedor vinculada. Contactá al administrador.');
         await _auth.signOut();
         showLogin();
@@ -4361,7 +4405,12 @@ async function doGoogleLogin() {
         _guardarSesion(fbUser.uid, data, fbUser);
         showThemeSelector();
     } catch(e) {
-        if (e.message === 'no_revendedor') {
+        if (e.message === 'error_verificacion') {
+            // 🔒 FIX: no hay confirmación real de que la cuenta no exista,
+            // fue un error de servidor — no se cierra la sesión recién
+            // iniciada ni se muestra el mensaje de "cuenta no encontrada".
+            loginErr('No pudimos verificar tu cuenta. Revisá tu conexión e intentá de nuevo.');
+        } else if (e.message === 'no_revendedor') {
             loginErr('No encontramos tu cuenta de revendedor vinculada. Contactá al administrador.');
             await _auth.signOut().catch(() => {});
         } else if (e.code !== 'auth/popup-closed-by-user') {
@@ -4388,7 +4437,12 @@ async function doEmailLogin() {
         _guardarSesion(fbUser.uid, data, fbUser);
         showThemeSelector();
     } catch(e) {
-        if (e.message === 'no_revendedor') {
+        if (e.message === 'error_verificacion') {
+            // 🔒 FIX: no hay confirmación real de que la cuenta no exista,
+            // fue un error de servidor — no se cierra la sesión recién
+            // iniciada ni se muestra el mensaje de "cuenta no encontrada".
+            loginErr('No pudimos verificar tu cuenta. Revisá tu conexión e intentá de nuevo.');
+        } else if (e.message === 'no_revendedor') {
             loginErr('No encontramos tu cuenta de revendedor vinculada. Contactá al administrador.');
             await _auth.signOut().catch(() => {});
         } else if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
