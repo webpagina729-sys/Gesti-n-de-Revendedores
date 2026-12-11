@@ -514,14 +514,74 @@ async function cargarMisSociedades() {
         const res = await fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Error');
-        if (!data.sociedades.length) {
+        const todas = data.sociedades || [];
+        // 🆕 Una sociedad 'eliminada_admin' (ver handleAdminEliminarSociedad en
+        // sociedadesworker.js) ya no existe funcionalmente — no se muestra en
+        // la lista. Si este integrante todavía no vio el aviso, se guarda acá
+        // para mostrarse en un modal apenas termine de cargar la lista.
+        const visibles = todas.filter(s => s.estado !== 'eliminada_admin');
+        _avisosEliminadaPendientes = todas
+            .filter(s => s.estado === 'eliminada_admin')
+            .map(s => {
+                const m = (s.miembros || []).find(x => x.codigo === miCodigo);
+                if (!m || m.eliminadaVisto) return null;
+                const otros = (s.miembros || []).filter(x => x.codigo !== miCodigo).map(x => x.nombre || x.codigo);
+                return { sociedadId: s.id, otros };
+            })
+            .filter(Boolean);
+        if (!visibles.length) {
             cont.innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div>Todavía no formás parte de ninguna sociedad.</div></div>';
-            return;
+        } else {
+            cont.innerHTML = visibles.map(s => renderSociedadItem(s)).join('');
         }
-        cont.innerHTML = data.sociedades.map(s => renderSociedadItem(s)).join('');
+        _mostrarSiguienteAvisoEliminada();
     } catch (e) {
         cont.innerHTML = '<div class="empty">No se pudieron cargar tus sociedades.</div>';
     }
+}
+
+// 🆕 Aviso compacto y profesional de que el admin eliminó una sociedad por
+// inactividad — un modal por sociedad pendiente (si hay varias, se muestran
+// una tras otra al aceptar). Mismo estilo que confirmarModal (.confirm-*)
+// pero con un solo botón "Aceptar" (no hay nada que cancelar).
+let _avisosEliminadaPendientes = [];
+function _mostrarSiguienteAvisoEliminada() {
+    if (!_avisosEliminadaPendientes.length) return;
+    const aviso = _avisosEliminadaPendientes[0];
+    let overlay = document.getElementById('avisoEliminadaModalGlobal');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'avisoEliminadaModalGlobal';
+        overlay.className = 'confirm-overlay';
+        overlay.innerHTML = `
+            <div class="confirm-box">
+                <h3>Sociedad eliminada</h3>
+                <p id="avisoEliminadaTexto"></p>
+                <div class="confirm-actions">
+                    <button class="confirm-ok" id="avisoEliminadaBtn" style="background:var(--red);flex:1">Aceptar</button>
+                </div>
+            </div>`;
+        document.body.appendChild(overlay);
+    }
+    const nombres = aviso.otros.length ? aviso.otros.join(', ') : 'otros integrantes';
+    overlay.querySelector('#avisoEliminadaTexto').textContent = `Tu sociedad con ${nombres} fue eliminada por inactividad.`;
+    overlay.classList.add('show');
+    const btn = overlay.querySelector('#avisoEliminadaBtn');
+    const onAceptar = async () => {
+        btn.removeEventListener('click', onAceptar);
+        btn.disabled = true;
+        try {
+            await fetch(`${WORKER_SOCIEDADES}/eliminada-visto`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sociedadId: aviso.sociedadId, codigoVendedor: miCodigo })
+            });
+        } catch (e) { /* si falla, se reintenta solo en la próxima carga */ }
+        overlay.classList.remove('show');
+        btn.disabled = false;
+        _avisosEliminadaPendientes.shift();
+        _mostrarSiguienteAvisoEliminada();
+    };
+    btn.addEventListener('click', onAceptar);
 }
 
 function pillEstado(s) {
