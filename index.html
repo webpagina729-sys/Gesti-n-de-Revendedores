@@ -2620,6 +2620,7 @@ let deleteTarget    = null;
 let currentCode     = '';
 let currentUid      = '';
 let currentVendorNombre   = '';
+let currentVendorFotoPerfil = ''; // 🆕 NUEVO: foto de perfil para el icono circular de nivel
 let currentVendorApellido = '';
 // 🔧 NUEVO: datos de envío del propio revendedor (los que se usan para
 // "Ejecutar Pedido" en pedidos.html) — se cargan del documento completo
@@ -2737,7 +2738,15 @@ function renderLevelBar() {
 
     const nameFull = [currentVendorNombre, currentVendorApellido].filter(Boolean).join(' ').trim() || 'Revendedor';
     const initial = (currentVendorNombre || currentCode || 'R').charAt(0).toUpperCase();
-    document.getElementById('level-avatar').textContent = initial;
+    // 🆕 NUEVO: si hay foto de perfil cargada (misma de "Configurar mi
+    // tienda"), se muestra en vez de la letra; si no hay, queda la letra
+    // igual que siempre.
+    const levelAvatarEl = document.getElementById('level-avatar');
+    if (currentVendorFotoPerfil) {
+        levelAvatarEl.innerHTML = '<img src="' + currentVendorFotoPerfil + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">';
+    } else {
+        levelAvatarEl.textContent = initial;
+    }
     document.getElementById('level-name').textContent = nameFull;
 
     const starsEl = document.getElementById('level-stars');
@@ -4273,6 +4282,7 @@ function _guardarSesion(uid, data, fbUser) {
     currentUid            = uid;
     currentVendorNombre   = data.nombre || '';
     currentVendorApellido = data.apellido || '';
+    currentVendorFotoPerfil = data.fotoPerfil || currentVendorFotoPerfil; // 🆕 NUEVO
     configTienda          = data.configTienda || data.config || {};
     currentVendorProfile  = {
         whatsappRevendedor:   data.whatsappRevendedor || '',
@@ -4321,6 +4331,7 @@ async function _refrescarPerfilRevendedor(uid) {
             cuit:                 d.cuit || '',
             direccionAlternativa: d.direccionAlternativa || ''
         };
+        currentVendorFotoPerfil = d.fotoPerfil || ''; // 🆕 NUEVO: foto de perfil para el icono circular de nivel
     } catch(e) { /* silencioso — el modal igual funciona con lo que ya tenía */ }
 }
 
