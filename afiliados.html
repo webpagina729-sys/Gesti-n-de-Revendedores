@@ -164,6 +164,11 @@ input.i[readonly]{opacity:.8}
 .tl{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11.5px;min-width:0;cursor:default}
 .tl .pos{width:16px;text-align:right;color:var(--text3);font-weight:700;flex-shrink:0}
 .tl .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+/* 🆕 NUEVO: foto/inicial compacta del afiliado en el Top 10 y la Carrera —
+   mismo tamaño chico en ambos para no romper el alto ya ajustado de cada
+   fila (.tl de 11.5px, .rr de 26px de alto). */
+.af-foto{width:16px;height:16px;border-radius:50%;object-fit:cover;flex-shrink:0;cursor:pointer}
+.af-foto-ini{width:16px;height:16px;border-radius:50%;background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;flex-shrink:0}
 .tl .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
 .tl .nm small{color:var(--text3);font-size:10.5px;margin-left:4px}
 .tl b{font-weight:700;white-space:nowrap;font-size:11.5px}
@@ -358,7 +363,20 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
 
   <!-- ═══ PANEL DEL AFILIADOR ═══ -->
   <div id="v-panel" class="hide">
-    <img src="revendetres.png" alt="" style="width:100%;border-radius:var(--r);margin-bottom:14px;display:block">
+    <img src="revendetres.png" alt="" style="width:100%;border-radius:var(--r);margin-bottom:10px;display:block">
+
+    <!-- 🆕 Botón Info — abre el modal con la misma información que el
+         modal "Ver programa de afiliados" de introduccion.html. Usa
+         .btn.sec.sm (ya existente, gris con texto acorde al tema) para no
+         sumar estilos nuevos, y reutiliza .ovl/.modal, que ya responden al
+         tema claro/oscuro de esta página. -->
+    <div style="margin-bottom:10px">
+        <button class="btn sec sm" type="button" onclick="document.getElementById('ovlInfoAfiliados').classList.add('show')">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Info
+        </button>
+    </div>
+
     <div class="card hide" id="p-err" style="border-color:#f43f5e">
       <h2 style="color:#f43f5e">No pudimos cargar tus datos del programa</h2>
       <p class="muted" id="p-err-txt"></p>
@@ -469,6 +487,36 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
     <p id="av-texto" style="font-size:13.5px;white-space:pre-wrap;margin:8px 0"></p>
     <a id="av-boton" href="#" target="_blank" rel="noopener" class="btn" style="display:none;text-decoration:none;margin-top:10px" onclick="cerrarAvisoModal()">Ver más</a>
     <button class="btn sec" style="margin-top:10px" onclick="cerrarAvisoModal()">Cerrar</button>
+  </div>
+</div>
+
+<!-- 🆕 Lightbox compacto de foto de perfil — clic en cualquier foto del
+     Top 10 o la Carrera de afiliados la abre más grande. Reutiliza .ovl,
+     que ya responde al tema claro/oscuro de esta página. -->
+<div class="ovl" id="afFotoLightbox" onclick="if(event.target===this)cerrarFotoAfiliadoLightbox()">
+  <div style="max-width:260px;width:100%">
+    <img id="afFotoLightboxImg" src="" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+  </div>
+</div>
+
+<!-- 🆕 Modal "Info" — mismo contenido que el modal "Ver programa de
+     afiliados" de introduccion.html. Reutiliza .ovl/.modal, que ya
+     responden al tema claro/oscuro de esta página (ver body.light). -->
+<div class="ovl" id="ovlInfoAfiliados">
+  <div class="modal" style="max-width:480px;max-height:85vh;overflow-y:auto">
+    <h3>Programa de Afiliados</h3>
+    <div style="font-size:13px;line-height:1.6;margin-top:6px">
+      <p style="margin-bottom:10px"><b>Qué es:</b> invitás a otros emprendedores a sumarse a Revende Ways con tu enlace personal.</p>
+      <p style="margin-bottom:10px;padding:10px 12px;background:var(--green-pale);border-left:3px solid var(--green);border-radius:8px"><b style="color:var(--green)">Tu comisión:</b> 5% de la ganancia de cada pedido que paguen tus afiliados, de por vida mientras la relación siga activa.</p>
+      <p style="margin-bottom:10px"><b>Retención de plataforma:</b> del "Total a Liquidar" de tus comisiones, un 1% queda para la plataforma.</p>
+      <p style="margin-bottom:10px"><b>Cómo y cuándo cobrás:</b> el ciclo de liquidación es de 30 días, y el dinero queda disponible a los 10 días desde que se pagó el pedido. Pasados los 30 días, podés pedir transferencia a tu alias/CBU, o usarlo como crédito de compra en Stock ("Liquidar Afiliaciones").</p>
+      <p style="margin-bottom:10px"><b>Reglas de vigencia:</b> si uno de tus afiliados no vende durante 2 meses, "queda libre" (su cuenta sigue activa, pero dejás de cobrar su comisión). Si sos vos quien no entrega un pedido en 2 meses, perdés a tus afiliados.</p>
+      <p style="margin-bottom:10px"><b>Requisito:</b> solo quienes ya están registrados en el programa pueden afiliar gente nueva.</p>
+      <p style="margin-bottom:10px"><b>Panel de seguimiento incluido:</b> tu link personal con botones listos para compartir (WhatsApp, Instagram, Facebook, Messenger), ganancia pendiente y confirmada, lista de afiliados con sus próximos pedidos esperados y el avance hacia su objetivo, un Top 10 de quiénes más te benefician, y una "Carrera de afiliados" por semana/quincena/mes/año.</p>
+      <p style="margin-bottom:10px;color:var(--green);font-weight:600">Es ingreso pasivo: una vez que afiliaste a alguien y sigue vendiendo, cobrás mes a mes sin esfuerzo extra.</p>
+      <p style="margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border);font-weight:700">Cuantos más afiliados activos sumes temprano, más crece tu comisión acumulada con el tiempo.</p>
+    </div>
+    <button class="btn sec" style="margin-top:14px" onclick="cerrar('ovlInfoAfiliados')">Cerrar</button>
   </div>
 </div>
 
@@ -960,6 +1008,22 @@ setInterval(async () => {
 const TOP_COL = ['#00e5ff', '#ff2bd6', '#9dff00', '#ff8a00', '#8b5cff', '#ff3b3b', '#2f6bff', '#ffe600', '#00d68f', '#94a3b8'];
 let TOP_DATA = [];
 function moneyCorto(n) { n = Number(n) || 0; return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.0', '') + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n); }
+
+// 🆕 NUEVO: foto/inicial compacta para un afiliado del Top 10 / Carrera —
+// clickeable, abre el lightbox flotante si hay foto real.
+function _fotoAfiliadoHtml(a) {
+  if (a.fotoPerfil) {
+    return '<img class="af-foto" src="' + esc(a.fotoPerfil) + '" alt="" onclick="event.stopPropagation();abrirFotoAfiliadoLightbox(\'' + esc(a.fotoPerfil).replace(/'/g, '&#39;') + '\')">';
+  }
+  return '<span class="af-foto-ini">' + esc((a.nombre || '?').trim().charAt(0).toUpperCase() || '?') + '</span>';
+}
+function abrirFotoAfiliadoLightbox(url) {
+  document.getElementById('afFotoLightboxImg').src = url;
+  document.getElementById('afFotoLightbox').classList.add('show');
+}
+function cerrarFotoAfiliadoLightbox() {
+  document.getElementById('afFotoLightbox').classList.remove('show');
+}
 function pintarTop(rk) {
   TOP_DATA = rk || [];
   const box = $('p-top'), leg = $('p-top-leg'), nota = $('p-top-nota');
@@ -997,7 +1061,7 @@ function pintarTop(rk) {
       `<circle cx="${last[0]}" cy="${last[1]}" r="${first ? 2.6 : 2}" fill="${c}"><title>#${i + 1} ${esc(a.nombre)} · ${a.pedidos} pedido${a.pedidos !== 1 ? 's' : ''} · ${money(a.comision)}</title></circle>`;
   }
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top 10 de afiliados">${g}${lines}${dots}</svg>`;
-  leg.innerHTML = TOP_DATA.map((a, i) => `<div class="tl${i === 0 ? ' first' : ''}"><span class="pos">${i + 1}</span><span class="dot" style="background:${TOP_COL[i]};box-shadow:0 0 ${i === 0 ? 9 : 4}px ${TOP_COL[i]}"></span><span class="nm">${esc(a.nombre)}${a.vinculo === 'libre' ? '<small>libre</small>' : ''}</span><b>${a.pedidos} ped. · ${money(a.comision)}</b></div>`).join('');
+  leg.innerHTML = TOP_DATA.map((a, i) => `<div class="tl${i === 0 ? ' first' : ''}"><span class="pos">${i + 1}</span><span class="dot" style="background:${TOP_COL[i]};box-shadow:0 0 ${i === 0 ? 9 : 4}px ${TOP_COL[i]}"></span>${_fotoAfiliadoHtml(a)}<span class="nm">${esc(a.nombre)}${a.vinculo === 'libre' ? '<small>libre</small>' : ''}</span><b>${a.pedidos} ped. · ${money(a.comision)}</b></div>`).join('');
   nota.textContent = 'Puntaje = comisión acumulada × (1 + 0,2 por cada pedido pagado): suma el monto y premia la constancia en el tiempo.';
 }
 let _topRz; window.addEventListener('resize', () => { clearTimeout(_topRz); _topRz = setTimeout(() => { if (TOP_DATA.length) pintarTop(TOP_DATA); }, 150); });
@@ -1010,7 +1074,7 @@ function pintarCarrera(s) {
   // Eventos [fecha, comisión] por afiliado. Si el servicio aún no envía "carrera", se arman desde el ranking.
   // (El ranking no trae pendientes todavía, por eso este respaldo queda sin eventosPendientes.)
   RACE_SRC = (s.carrera && s.carrera.length) ? s.carrera : (s.ranking || []).map(a => ({
-    uid: a.uid, nombre: a.nombre, codigo: a.codigo, vinculo: a.vinculo,
+    uid: a.uid, nombre: a.nombre, codigo: a.codigo, fotoPerfil: a.fotoPerfil || '', vinculo: a.vinculo,
     eventos: a.serie.map((p, i) => [p[0], p[2] - (i ? a.serie[i - 1][2] : 0)])
   }));
   dibujarCarrera();
@@ -1049,7 +1113,10 @@ function dibujarCarrera() {
     if (!el) {
       el = document.createElement('div'); el.className = 'rr'; el.dataset.u = x.a.uid;
       el.style.transform = `translateY(${i * RACE_H}px)`;
-      el.innerHTML = '<span class="rp"></span><span class="rn"></span><span class="rt"><i class="rof"></i><i class="rpen"></i><i class="rd"></i></span><span class="rv"></span>';
+      el.innerHTML = '<span class="rp"></span><span class="ra"></span><span class="rn"></span><span class="rt"><i class="rof"></i><i class="rpen"></i><i class="rd"></i></span><span class="rv"></span>';
+      // 🆕 Foto/inicial del afiliado — se arma una sola vez al crear la
+      // fila (no cambia entre ticks de la carrera para el mismo uid).
+      el.querySelector('.ra').innerHTML = _fotoAfiliadoHtml(x.a);
       box.appendChild(el);
       void el.offsetWidth;
     }
