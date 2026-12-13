@@ -105,7 +105,7 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
     padding:9px 0; border-top:1px solid var(--border);
 }
 .member-row:first-child{border-top:none}
-.member-row>div:first-child{min-width:0; flex:1}
+.member-row .m-info{min-width:0; flex:1}
 .member-row .m-name{font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .member-row .m-sub{font-size:10.5px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .member-row .m-cat{font-size:9.5px; font-weight:600; color:var(--text2); opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -769,7 +769,7 @@ function _rerenderListaRevendedores(idLista) {
             ${r.fotoPerfil
                 ? `<img src="${esc(r.fotoPerfil)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;margin-right:8px;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(r.fotoPerfil).replace(/'/g, "&#39;")}')">`
                 : `<div style="width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text2);flex-shrink:0;margin-right:8px">${esc((r.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</div>`}
-            <div><div class="m-name">${esc(r.nombre)}</div>
+            <div class="m-info"><div class="m-name">${esc(r.nombre)}</div>
             <div class="m-sub">${esc(r.whatsapp || r.codigo || '')}</div>
             ${r.categoriaLabel ? `<div class="m-cat">${esc(r.categoriaLabel)}</div>` : ''}</div>
             <button class="btn btn-sm btn-primary" onclick="${st.onInvitar}('${esc(r.codigo)}')">Invitar</button>
@@ -978,7 +978,7 @@ function renderDetalle(sociedadId, obj, sociedad) {
         const fotoWrapId = `detmem-${sociedadId}-${iM}`.replace(/[^a-zA-Z0-9-]/g, '_');
         html += `<div class="member-row">
             ${_avatarIntegranteHtml(m, fotoWrapId)}
-            <div>
+            <div class="m-info">
                 <div class="m-name">${esc(m.nombre)} ${m.rol === 'creador' ? '👑' : ''}</div>
                 <div class="m-sub">${prog ? (obj.tipo === 'unidades' ? prog.unidades + ' unidades' : '$' + Math.round(prog.totalMayorista).toLocaleString()) + ' · ' + prog.cantidadPedidos + ' pedido(s)' : (m.estado === 'aceptado' ? 'sin pedidos todavía' : '')}</div>
             </div>
@@ -998,7 +998,7 @@ function renderDetalle(sociedadId, obj, sociedad) {
             html += '<div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:6px">SOLICITUDES PARA UNIRSE</div>';
             solicitudes.forEach(m => {
                 html += `<div class="member-row">
-                    <div class="m-name">${esc(m.nombre)}</div>
+                    <div class="m-name m-info">${esc(m.nombre)}</div>
                     <div class="row" style="margin-top:0">
                         <button class="btn btn-sm btn-green" onclick="responderMiembro('${sociedadId}','${esc(m.codigo)}', true)">Aceptar</button>
                         <button class="btn btn-sm btn-red" onclick="responderMiembro('${sociedadId}','${esc(m.codigo)}', false)">Rechazar</button>
