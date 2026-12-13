@@ -1145,10 +1145,10 @@ body.light-theme .lvl-panel-vermas { color:#000; }
 </header>
 
 <div class="level-strip">
-    <div class="level-block" id="level-block" style="display:none">
-        <div class="level-avatar" id="level-avatar">R</div>
-        <div class="level-info">
+    <div class="level-block" id="level-block" style="display:none;flex-direction:column;">
+        <div class="level-info" style="display:flex;flex-direction:column;gap:5px;min-width:0;width:100%;">
             <div class="lvl-top-row" style="display:flex;align-items:center;gap:8px;">
+                <div class="level-avatar" id="level-avatar">R</div>
                 <div class="level-name" id="level-name">Revendedor</div>
                 <button class="lvl-btn-reclamos" onclick="this.blur();window.open('devolucion.html','_blank')" title="Reclamos" aria-label="Reclamos" style="display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:600;cursor:pointer;line-height:1.6;flex-shrink:0;">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
@@ -8868,6 +8868,8 @@ window.addEventListener('load', init);
     };
 })();
 </script>
+
+<div style="text-align:center;padding:16px 10px 22px;font-size:11px;font-weight:400;color:#9ca3af;">© 2026 Revende Ways | Todos los derechos reservados.</div>
 
 </body>
 </html>
