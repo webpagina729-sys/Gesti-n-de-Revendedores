@@ -238,7 +238,18 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
 
 <div class="wrap" id="appWrap" style="display:none">
 
-    <img src="revendedos.png" alt="" style="width:100%;border-radius:14px;margin-bottom:14px;display:block">
+    <img src="revendedos.png" alt="" style="width:100%;border-radius:14px;margin-bottom:10px;display:block">
+
+    <!-- 🆕 Botón Info — abre el modal con la misma información que el
+         modal "Ver sociedades" de introduccion.html. Empuja un poco el
+         espacio existente entre la portada y "Mis sociedades" en vez de
+         superponerse. -->
+    <div style="margin-bottom:10px">
+        <button onclick="abrirInfoSociedades()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Info
+        </button>
+    </div>
 
     <!-- Mis sociedades -->
     <div class="card" id="cardMias">
@@ -255,6 +266,8 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Formar una sociedad nueva
         </h2>
+        <label>Nombre de la sociedad (opcional)</label>
+        <input id="inputNombreSociedad" type="text" placeholder="Ej: Las Imparables" maxlength="60">
         <label>Categoría</label>
         <select id="selCategoria" style="display:none"></select>
         <button type="button" class="cat-trigger" id="selCategoriaTrigger" onclick="abrirPickerCategoria('selCategoria')">
@@ -283,6 +296,37 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
         <div id="resultadosBusqueda" style="margin-top:12px"></div>
     </div>
 
+</div>
+
+<!-- 🆕 Lightbox compacto de foto de perfil — clic en cualquier foto de la
+     página (ícono agrupado, lista de revendedores de la ciudad) la abre
+     más grande. -->
+<div id="fotoLightbox" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:120;display:flex;align-items:center;justify-content:center;padding:20px" onclick="cerrarFotoLightbox()">
+    <img id="fotoLightboxImg" src="" alt="" style="max-width:280px;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+</div>
+
+<!-- 🆕 Modal "Info" — mismo contenido que el modal "Ver sociedades" de
+     introduccion.html, con la estética oscura propia de sociedad.html
+     (azul/verde para detalles, blanco para texto y divisores). Esta
+     página no tiene tema claro, así que el modal queda fijo en oscuro
+     igual que el resto de sociedad.html. -->
+<div id="modalInfoSociedades" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:110;display:flex;align-items:flex-end;justify-content:center">
+    <div style="background:var(--bg2);border-radius:18px 18px 0 0;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;padding:18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+            <strong style="font-size:15px;color:#fff">Sociedades</strong>
+            <button onclick="cerrarInfoSociedades()" style="background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:8px;width:30px;height:30px;cursor:pointer">✕</button>
+        </div>
+        <div style="font-size:13.5px;line-height:1.65;color:#fff">
+            <p style="margin-bottom:12px"><strong style="color:var(--blue)">Para qué sirve:</strong> cada categoría tiene un objetivo para poder habilitar el envío del pedido. La idea es que cada emprendedor se tome su negocio con un propósito, se ponga metas y las cumpla. Si solo no llegás a tu objetivo, sumando tus pedidos pendientes con los de otros revendedores de tu zona lo alcanzan entre todos mucho más rápido — y así habilitan el envío antes.</p>
+            <p style="margin-bottom:12px"><strong style="color:var(--blue)">Qué es:</strong> te juntás con otro(s) revendedor(es) de tu misma ciudad y misma categoría para sumar fuerzas y alcanzar juntos el objetivo del pedido.</p>
+            <p style="margin-bottom:12px;padding:12px 14px;background:var(--green-pale);border-left:3px solid var(--green);border-radius:8px"><strong style="color:var(--green)">Tus ganancias siguen siendo tuyas:</strong> no se reparte nada ajeno — cada integrante conserva sus propias estadísticas y cobra su propia ganancia por separado, exactamente como si hubiera pedido solo. Lo único que se suma es el avance hacia el objetivo en común.</p>
+            <p style="margin-bottom:12px"><strong style="color:var(--blue)">Cómo se organiza el pago:</strong> las señas se coordinan directamente con la persona que creó la sociedad, y una vez alcanzado el objetivo, el pedido se hace desde su cuenta. Tus estadísticas y tu ganancia propia no se pierden en ningún momento: siguen siendo tuyas, por separado.</p>
+            <p style="margin-bottom:12px"><strong style="color:var(--blue)">Cómo armarla:</strong> podés crear una sociedad abierta en tu ciudad/categoría para que otros se sumen, o buscar una ya existente y pedir unirte. Las invitaciones son abiertas, por nombre y número de WhatsApp — no hace falta ningún código.</p>
+            <p style="margin-bottom:12px"><strong style="color:var(--blue)">Flujo:</strong> al aceptar, tus pedidos pendientes de esa categoría pasan a sumar a un objetivo en común, con una barra que muestra el avance — cuanta más gente se suma, antes se completa. Así tus clientes reciben los productos mucho antes.</p>
+            <p style="margin-bottom:12px;color:var(--green);font-weight:600">Ideal para categorías con objetivos más altos: en vez de esperar semanas juntando pedidos en soledad, sumando 2 o 3 revendedores de tu ciudad se llega mucho más rápido.</p>
+            <p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--border);font-weight:700;font-size:14px;color:#fff">Cuanto antes se completa, antes se despacha y antes cobra cada uno su parte.</p>
+        </div>
+    </div>
 </div>
 
 <!-- Modal detalle de sociedad -->
@@ -584,6 +628,74 @@ function _mostrarSiguienteAvisoEliminada() {
     btn.addEventListener('click', onAceptar);
 }
 
+// 🆕 NUEVO: caché simple codigo->fotoPerfil para los íconos agrupados de
+// "Mis sociedades" y la lista "Revendedores de tu ciudad". Se resuelve de
+// a uno por vez (sin tocar el flujo de datos existente) vía el mismo
+// endpoint público que ya usa el login por código en index.html.
+const _fotosCache = {};
+async function _resolverFotoPerfil(codigo) {
+    const k = (codigo || '').toUpperCase();
+    if (!k) return '';
+    if (k in _fotosCache) return _fotosCache[k];
+    try {
+        const r = await fetch(`${'https://datosderevendedor.tuweb.workers.dev'}/api/validar-codigo-existe`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codigo: k })
+        });
+        const d = await r.json().catch(() => null);
+        _fotosCache[k] = (d && d.valido && d.vendedor && d.vendedor.fotoPerfil) || '';
+    } catch (e) { _fotosCache[k] = ''; }
+    return _fotosCache[k];
+}
+// Ícono agrupado compacto (fotos superpuestas de los integrantes, máx. 3
+// visibles + "+N" si hay más) — se pinta primero con iniciales (sincrónico,
+// nunca se rompe nada si no hay foto) y después, si alguna foto ya está en
+// caché o se resuelve, se reemplaza sin tocar el resto de la cinta.
+function _grupoIconHtml(miembrosAceptados, wrapId) {
+    const vistos = miembrosAceptados.slice(0, 3);
+    const extra = miembrosAceptados.length - vistos.length;
+    const circles = vistos.map((m, i) => {
+        const foto = _fotosCache[(m.codigo || '').toUpperCase()];
+        const z = vistos.length - i;
+        const left = i * 14;
+        const contenido = foto
+            ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(foto).replace(/'/g, "&#39;")}')">`
+            : `<span>${esc((m.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+        return `<div style="position:absolute;left:${left}px;top:0;width:24px;height:24px;border-radius:50%;background:var(--surface2);border:2px solid var(--bg2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--text2);z-index:${z};overflow:hidden">${contenido}</div>`;
+    }).join('');
+    const anchoTotal = 24 + (vistos.length - 1) * 14 + (extra > 0 ? 18 : 0);
+    const masHtml = extra > 0 ? `<div style="position:absolute;left:${vistos.length * 14}px;top:0;width:24px;height:24px;border-radius:50%;background:var(--surface2);border:2px solid var(--bg2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:var(--text2)">+${extra}</div>` : '';
+    return `<div id="${wrapId}" style="position:relative;height:24px;width:${Math.max(24, anchoTotal)}px;flex-shrink:0">${circles}${masHtml}</div>`;
+}
+// Dispara la resolución de fotos faltantes de un grupo y, si aparece
+// alguna nueva, vuelve a pintar SOLO ese ícono (sin recargar toda la lista).
+function _resolverFotosGrupo(miembrosAceptados, wrapId) {
+    const vistos = miembrosAceptados.slice(0, 3);
+    Promise.all(vistos.map(m => _resolverFotoPerfil(m.codigo))).then(fotos => {
+        if (fotos.some(Boolean)) {
+            const el = document.getElementById(wrapId);
+            if (el && el.parentNode) el.outerHTML = _grupoIconHtml(miembrosAceptados, wrapId);
+        }
+    });
+}
+
+// 🆕 Avatar individual (30px) para la lista "INTEGRANTES" del detalle de
+// una sociedad — mismo patrón foto/inicial + lightbox que el resto.
+function _avatarIntegranteHtml(m, wrapId) {
+    const foto = _fotosCache[(m.codigo || '').toUpperCase()];
+    const contenido = foto
+        ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(foto).replace(/'/g, "&#39;")}')">`
+        : `<span>${esc((m.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+    return `<div id="${wrapId}" style="width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text2);flex-shrink:0;margin-right:8px;overflow:hidden">${contenido}</div>`;
+}
+function _resolverFotoIntegrante(m, wrapId) {
+    _resolverFotoPerfil(m.codigo).then(foto => {
+        if (!foto) return;
+        const el = document.getElementById(wrapId);
+        if (el && el.parentNode) el.outerHTML = _avatarIntegranteHtml(m, wrapId);
+    });
+}
+
 function pillEstado(s) {
     if (s.estado === 'pagada') return '<span class="pill pill-pagada">Pagada</span>';
     if (s.estado === 'cerrada') return '<span class="pill pill-cerrada">Cerrada</span>';
@@ -593,12 +705,21 @@ function pillEstado(s) {
 function renderSociedadItem(s) {
     const cat = NICHO_LABEL[s.categoria] || s.categoria;
     const pendientes = (s.miembros || []).filter(m => m.codigo === miCodigo && (m.estado === 'pendiente_invitacion')).length;
+    // 🆕 Si el creador le puso nombre a la sociedad, se muestra como título
+    // principal (y "Categoría · Ciudad" pasa al renglón de abajo); si no,
+    // se mantiene EXACTAMENTE el título de siempre.
+    const titulo = s.nombreSociedad ? esc(s.nombreSociedad) : `${esc(cat)} · ${esc(s.ciudadLabel || s.ciudad)}`;
+    const subtituloCat = s.nombreSociedad ? `${esc(cat)} · ${esc(s.ciudadLabel || s.ciudad)} · ` : '';
+    const aceptados = (s.miembros || []).filter(m => m.estado === 'aceptado');
+    const grupoWrapId = `grp-${s.id}`.replace(/[^a-zA-Z0-9-]/g, '_');
+    setTimeout(() => _resolverFotosGrupo(aceptados, grupoWrapId), 0);
     return `<div class="soc-item" onclick="abrirDetalle('${s.id}')">
-        <div class="soc-head">
-            <strong>${esc(cat)} · ${esc(s.ciudadLabel || s.ciudad)}</strong>
+        <div class="soc-head" style="align-items:center">
+            ${_grupoIconHtml(aceptados, grupoWrapId)}
+            <strong style="flex:1;min-width:0">${titulo}</strong>
             ${pillEstado(s)}
         </div>
-        <div class="soc-meta">Creada por ${esc(s.creadorNombre || s.creadorCodigo)} · ${(s.miembros||[]).filter(m=>m.estado==='aceptado').length} integrante(s)</div>
+        <div class="soc-meta">${subtituloCat}Creada por ${esc(s.creadorNombre || s.creadorCodigo)} · ${aceptados.length} integrante(s)</div>
         ${pendientes ? '<div class="soc-meta soc-inv-pendiente-aviso" style="color:var(--amber);margin-top:4px">📩 Tenés una invitación pendiente — tocá para responder</div>' : ''}
     </div>`;
 }
@@ -645,6 +766,9 @@ function _rerenderListaRevendedores(idLista) {
         html += `<div class="empty">${st.lista.length ? 'No encontramos coincidencias.' : 'No encontramos revendedores en tu ciudad para esta categoría todavía.'}</div>`;
     } else {
         html += pageItems.map(r => `<div class="member-row">
+            ${r.fotoPerfil
+                ? `<img src="${esc(r.fotoPerfil)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;margin-right:8px;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(r.fotoPerfil).replace(/'/g, "&#39;")}')">`
+                : `<div style="width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text2);flex-shrink:0;margin-right:8px">${esc((r.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</div>`}
             <div><div class="m-name">${esc(r.nombre)}</div>
             <div class="m-sub">${esc(r.whatsapp || r.codigo || '')}</div>
             ${r.categoriaLabel ? `<div class="m-cat">${esc(r.categoriaLabel)}</div>` : ''}</div>
@@ -680,16 +804,18 @@ function _rerenderListaRevendedores(idLista) {
 async function crearSociedad() {
     if (!miCiudad) { toast('Primero completá tu ciudad en el panel', false); return; }
     const categoria = document.getElementById('selCategoria').value;
+    const nombreSociedad = (document.getElementById('inputNombreSociedad').value || '').trim();
     const btn = document.getElementById('btnCrear');
     btn.disabled = true; btn.textContent = 'Creando...';
     try {
         const res = await fetch(`${WORKER_SOCIEDADES}/crear`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ codigoVendedor: miCodigo, ciudad: miCiudad, categoria })
+            body: JSON.stringify({ codigoVendedor: miCodigo, ciudad: miCiudad, categoria, nombreSociedad })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Error');
         toast('✅ Sociedad creada', true);
+        document.getElementById('inputNombreSociedad').value = '';
         cargarMisSociedades();
         abrirDetalle(data.sociedadId);
     } catch (e) {
@@ -778,6 +904,21 @@ async function abrirDetalle(sociedadId) {
     document.getElementById('detBody').innerHTML = '<div class="empty">Cargando...</div>';
     await refrescarDetalle(sociedadId);
 }
+function abrirFotoLightbox(url) {
+    document.getElementById('fotoLightboxImg').src = url;
+    document.getElementById('fotoLightbox').classList.remove('hidden');
+}
+function cerrarFotoLightbox() {
+    document.getElementById('fotoLightbox').classList.add('hidden');
+}
+
+function abrirInfoSociedades() {
+    document.getElementById('modalInfoSociedades').classList.remove('hidden');
+}
+function cerrarInfoSociedades() {
+    document.getElementById('modalInfoSociedades').classList.add('hidden');
+}
+
 function cerrarDetalle() {
     document.getElementById('modalDetalle').classList.add('hidden');
     sociedadActual = null;
@@ -826,19 +967,24 @@ function renderDetalle(sociedadId, obj, sociedad) {
         <div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px">INTEGRANTES</div>
     `;
 
-    (sociedad.miembros || []).forEach(m => {
+    (sociedad.miembros || []).forEach((m, iM) => {
         const prog = (obj.porMiembro || []).find(p => p.codigo === m.codigo);
         let estadoTxt = '';
         if (m.estado === 'pendiente_invitacion') estadoTxt = '<span class="pill pill-pendiente">Invitado — sin responder</span>';
         else if (m.estado === 'pendiente_solicitud') estadoTxt = '<span class="pill pill-pendiente">Pidió unirse</span>';
         else if (m.estado === 'rechazado') estadoTxt = '<span class="pill pill-cerrada">Rechazó</span>';
+        // 🆕 Foto de perfil del integrante — se pinta con inicial primero
+        // (sincrónico) y se reemplaza sola si aparece una foto en caché.
+        const fotoWrapId = `detmem-${sociedadId}-${iM}`.replace(/[^a-zA-Z0-9-]/g, '_');
         html += `<div class="member-row">
+            ${_avatarIntegranteHtml(m, fotoWrapId)}
             <div>
                 <div class="m-name">${esc(m.nombre)} ${m.rol === 'creador' ? '👑' : ''}</div>
                 <div class="m-sub">${prog ? (obj.tipo === 'unidades' ? prog.unidades + ' unidades' : '$' + Math.round(prog.totalMayorista).toLocaleString()) + ' · ' + prog.cantidadPedidos + ' pedido(s)' : (m.estado === 'aceptado' ? 'sin pedidos todavía' : '')}</div>
             </div>
             ${estadoTxt}
         </div>`;
+        setTimeout(() => _resolverFotoIntegrante(m, fotoWrapId), 0);
     });
 
     html += '<div class="sep"></div>';
