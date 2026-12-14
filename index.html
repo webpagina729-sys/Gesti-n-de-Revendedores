@@ -2727,6 +2727,11 @@ function bigStarSvg() {
 function renderLevelBar() {
     const block = document.getElementById('level-block');
     if (!block) return;
+    // 🆕 FIX: nunca mostrar la tarjeta de nivel si la pantalla de login está
+    // visible en este momento (evita que una respuesta async tardía la
+    // reaparezca después de que la sesión ya se cerró/expiró).
+    const loginWrapEl = document.getElementById('login-wrap');
+    if (loginWrapEl && loginWrapEl.style.display === 'flex') { block.style.display = 'none'; return; }
     const countPropio = pedidos.length;
     // 🆕 El nivel real (estrellas/% de descuento) ahora cuenta también los
     // pedidos pagados de los afiliados — ver cargarNivelServidor(). Mientras
