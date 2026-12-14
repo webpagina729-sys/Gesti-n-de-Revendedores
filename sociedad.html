@@ -78,7 +78,7 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
 .pill-pagada{background:var(--blue-pale); color:var(--blue)}
 .pill-cerrada{background:rgba(255,255,255,.08); color:var(--text2)}
 .pill-pendiente{background:var(--amber-pale); color:var(--amber)}
-.empty{text-align:center; color:var(--text3); font-size:12.5px; padding:22px 10px}
+.empty{text-align:center; color:var(--text2); font-size:12.5px; padding:22px 10px}
 .empty svg{opacity:.4; margin-bottom:8px}
 .soc-item{
     background:var(--bg3); border:1px solid var(--border); border-radius:12px;
@@ -776,7 +776,7 @@ function _rerenderListaRevendedores(idLista) {
         </div>`).join('');
 
         if (totalPaginas > 1) {
-            html += `<div class="row" style="margin-top:8px;align-items:center;justify-content:space-between">
+            html += `<div style="display:flex;margin-top:8px;align-items:center;justify-content:space-between">
                 <button class="btn btn-sm btn-outline" ${st.pagina <= 0 ? 'disabled' : ''}
                     onclick="_listaRevState['${idLista}'].pagina--; _rerenderListaRevendedores('${idLista}')">Anterior</button>
                 <span style="font-size:11px;color:var(--text2)">Página ${st.pagina + 1} de ${totalPaginas}</span>
