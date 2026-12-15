@@ -1107,13 +1107,20 @@ body.light-theme .lvl-panel-vermas { color:#000; }
    stock propios (el servidor comprueba que sean del dueño). No cambia ninguna
    función de la página. */
 (function () {
-  var RUTA = /^\/api\/(panel-gestion|pedidos-stock)(\/|$)/;
+  var REGLAS_FETCH = {
+    'workerpagos.tuweb.workers.dev': /^\/api\/(panel-gestion|pedidos-stock)(\/|$)/,
+    // 🔒 NUEVO: handleEliminarPedidoLogistica ahora exige token de Firebase
+    // (mismo criterio que /logistica/estado), así que este panel tiene que
+    // mandarlo al borrar un pedido o el borrado queda rechazado con 403.
+    'workerwebcliente.tuweb.workers.dev': /^\/logistica\/.+$/
+  };
   var orig = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     try {
       if (typeof input !== 'string') return orig(input, init);
       var u = new URL(input, location.href);
-      if (u.hostname !== 'workerpagos.tuweb.workers.dev' || !RUTA.test(u.pathname)) return orig(input, init);
+      var RUTA = REGLAS_FETCH[u.hostname];
+      if (!RUTA || !RUTA.test(u.pathname)) return orig(input, init);
       var h = new Headers((init && init.headers) || undefined);
       try {
         var us = window.firebase && firebase.auth && firebase.auth().currentUser;
@@ -5282,7 +5289,7 @@ function card(p) {
             ${envNombre ? `<div class="ship-row"><strong>${esc(envNombre)}</strong></div>` : ''}
             ${env.telefono ? `<div class="ship-row">📞 ${esc(env.telefono)}</div>` : ''}
             ${env.email ? `<div class="ship-row">✉️ ${esc(env.email)}</div>` : ''}
-            ${(env.direccion||env.ciudad) ? `<div class="ship-row">📍 ${[env.direccion,env.ciudad,env.provincia,env.cp].filter(Boolean).join(', ')}</div>` : ''}
+            ${(env.direccion||env.ciudad) ? `<div class="ship-row">📍 ${esc([env.direccion,env.ciudad,env.provincia,env.cp].filter(Boolean).join(', '))}</div>` : ''}
             ${env.observaciones ? `<div class="ship-row">📋 ${esc(env.observaciones)}</div>` : ''}
         </div>` : '<span style="font-size:12px;color:var(--text3)">Sin datos de envío</span>';
 
@@ -5309,6 +5316,7 @@ function card(p) {
             </div>
             <div class="ribbon-meta">
                 <span class="status-chip s-${estado}">${estado==='pagado'?'Aprobado':'Pendiente'}</span>
+                ${(p._raw && p._raw.totalSospechoso) ? '<span class="status-chip" style="background:#fee2e2;color:#b91c1c" title="El total declarado está por debajo del costo mayorista esperado">⚠️ Precio sospechoso</span>' : ''}
                 <svg class="r-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
         </div>
