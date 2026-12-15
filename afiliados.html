@@ -370,10 +370,16 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
          .btn.sec.sm (ya existente, gris con texto acorde al tema) para no
          sumar estilos nuevos, y reutiliza .ovl/.modal, que ya responden al
          tema claro/oscuro de esta página. -->
-    <div style="margin-bottom:10px">
+    <div style="margin-bottom:10px;display:flex;gap:8px">
         <button class="btn sec sm" type="button" onclick="document.getElementById('ovlInfoAfiliados').classList.add('show')">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             Info
+        </button>
+        <!-- 🆕 Disparador de la Guía Práctica guiada (burbujas paso a paso).
+             Reinicia la guía desde el paso 1 cada vez que se toca. -->
+        <button class="btn sec sm" type="button" id="btn-gp-start" onclick="window._gpIniciar && window._gpIniciar()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            Guía Práctica
         </button>
     </div>
 
@@ -382,7 +388,7 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
       <p class="muted" id="p-err-txt"></p>
       <button class="btn sm" style="width:auto;margin-top:10px" onclick="cargarPanel()">Reintentar</button>
     </div>
-    <div class="card">
+    <div class="card" id="gp-card-enlace">
       <h2>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
         Tu enlace de afiliado
@@ -405,7 +411,7 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="gp-card-ganancias">
       <h2>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         Mis ganancias del programa
@@ -422,7 +428,7 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
       <p class="muted" id="p-cobro-nota" style="margin-top:8px"></p>
     </div>
 
-    <div class="card">
+    <div class="card" id="gp-card-misafiliados">
       <h2>Mis afiliados</h2>
       <p class="muted" id="p-afil-res"></p>
       <div id="p-afils" style="margin-top:10px"></div>
@@ -451,7 +457,7 @@ button.btn-anim{animation:btnPop .38s ease,btnRing .5s ease-out}
       <div class="race-box"><div class="race-lanes" id="race-lanes"></div></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="gp-card-retiros">
       <h2>Pedidos de cobro</h2>
       <div id="p-retiros" style="margin-top:8px"></div>
     </div>
@@ -914,7 +920,13 @@ function pintarPanel(s) {
       ln('Pedidos pagados', e.confirmado.n) + ln('En espera de los 10 días', `${e.enEspera.n} · ${money(e.enEspera.monto)}`) + ln('Ya disponibles', `${e.disponibles.n} · ${money(e.disponibles.monto)}`)) +
     ribbon(IC.coin, 'g', 'Total a Liquidar', 'Confirmado por Revende Ways · neto del 1%', money(s.saldoLiquidar), ln('Pedidos confirmados', e.liquidar.n) + ln('Confirmado (ya con 1% de plataforma descontado)', money(e.liquidar.monto)) + ln('Total liquidado (cobros y Stock)', money(s.liquidado ? s.liquidado.total : 0)) + ln('Disponible para liquidar', money(s.saldoLiquidar)));
   $('p-pend').textContent = money(r.pendienteALiquidar);
-  $('p-fecha').textContent = fmtDia(s.proximaLiquidacion);
+  // 🔧 FIX: antes mostraba siempre la fecha "cruda" del servidor, que si
+  // el ciclo de 30 días ya venció y todavía no cobró quedaba congelada en
+  // el pasado. proximaLiquidacionDisplay ya viene recalculada hacia la
+  // próxima fecha futura (el backend sigue habilitando "Solicitar cobro"
+  // exactamente igual que antes, con puedeSolicitar).
+  const _proxLiqMostrar = s.proximaLiquidacionDisplay != null ? s.proximaLiquidacionDisplay : s.proximaLiquidacion;
+  $('p-fecha').textContent = fmtDia(_proxLiqMostrar);
   $('p-liq').textContent = money(s.saldoLiquidar);
   const ganTotalPagado = (s.retiros || []).filter(x => x.estado === 'pagado').reduce((acc, x) => acc + (Number(x.monto) || 0), 0);
   $('p-gan-total').textContent = money(ganTotalPagado);
@@ -923,8 +935,8 @@ function pintarPanel(s) {
   const b = $('btn-cobro');
   b.disabled = !s.puedeSolicitar;
   $('p-cobro-nota').textContent = s.puedeSolicitar ? 'Ya podés pedir tu cobro.'
-    : (s.saldoLiquidar > 0 ? 'Los cobros se habilitan cada 30 días. Próximo cobro: ' + fmtDia(s.proximaLiquidacion) + '.'
-      : 'Todavía no tenés comisiones confirmadas para cobrar. Próxima fecha de liquidación: ' + fmtDia(s.proximaLiquidacion) + '.');
+    : (s.saldoLiquidar > 0 ? 'Los cobros se habilitan cada 30 días. Próximo cobro: ' + fmtDia(_proxLiqMostrar) + '.'
+      : 'Todavía no tenés comisiones confirmadas para cobrar. Próxima fecha de liquidación: ' + fmtDia(_proxLiqMostrar) + '.');
 
   $('p-afil-res').innerHTML = `Afiliados activos: <b>${r.afiliadosActivos}</b> · Afiliados inactivos (libres): <b>${r.afiliadosInactivos}</b>`;
   AF_LISTA = s.referidos || []; AF_VISTOS = 3; pintarAfils();
@@ -1350,6 +1362,77 @@ auth.onAuthStateChanged(async user => {
   if (!user) { await cargarInvitacion(); vista('v-auth'); verTab('reg'); return; }
   await iniciarSesionUI(user);
 });
+</script>
+
+<!-- ══ GUÍA PRÁCTICA GUIADA (burbujas paso a paso) ══
+     🆕 Bloque nuevo, autocontenido — no toca ningún handler, estilo ni
+     función existente. Se dispara solo manualmente, desde el botón "Guía
+     Práctica" al lado de "Info" (#btn-gp-start, ver window._gpIniciar). -->
+<script>
+(function () {
+    'use strict';
+    var st = document.createElement('style');
+    st.textContent =
+        '.gp-bubble{position:fixed;z-index:99999;width:min(280px,calc(100vw - 24px));background:var(--blue,#0066ff);color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(0,0,0,.4);animation:gpPop .25s ease-out;font-family:inherit}' +
+        '.gp-bubble:before{content:"";position:absolute;width:0;height:0;border:9px solid transparent;left:24px}' +
+        '.gp-bubble.gp-arrow-top:before{top:-18px;border-bottom-color:var(--blue,#0066ff);border-top:0}' +
+        '.gp-bubble.gp-arrow-bottom:before{bottom:-18px;border-top-color:var(--blue,#0066ff);border-bottom:0}' +
+        '.gp-bubble .gp-text{font-size:12.5px;line-height:1.45;margin-bottom:10px}' +
+        '.gp-bubble .gp-actions{display:flex;justify-content:flex-end}' +
+        '.gp-bubble button{background:#fff;color:var(--blue,#0066ff);border:0;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}' +
+        '.gp-highlight{position:relative;z-index:99998;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue,#0066ff) !important;border-radius:10px}' +
+        '@keyframes gpPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}';
+    document.head.appendChild(st);
+
+    function _gpLimpiar() {
+        var b = document.getElementById('gp-bubble'); if (b) b.remove();
+        document.querySelectorAll('.gp-highlight').forEach(function (e) { e.classList.remove('gp-highlight'); });
+    }
+
+    function _gpMostrarPaso(pasos, i) {
+        _gpLimpiar();
+        if (i >= pasos.length) return;
+        var paso = pasos[i];
+        var el = document.querySelector(paso.sel);
+        if (!el) { _gpMostrarPaso(pasos, i + 1); return; } // si no está en pantalla en este momento, no corta la guía
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function () {
+            var r0 = el.getBoundingClientRect();
+            // 🆕 Si el elemento existe pero está oculto o sin tamaño en este
+            // momento, se saltea el paso en vez de dibujar la burbuja mal ubicada.
+            if (r0.width === 0 && r0.height === 0) { _gpMostrarPaso(pasos, i + 1); return; }
+            el.classList.add('gp-highlight');
+            var r = el.getBoundingClientRect();
+            var arribaDisponible = r.top > 160;
+            var b = document.createElement('div');
+            b.id = 'gp-bubble';
+            b.className = 'gp-bubble ' + (arribaDisponible ? 'gp-arrow-bottom' : 'gp-arrow-top');
+            var esUltimo = i === pasos.length - 1;
+            b.innerHTML = '<div class="gp-text">' + paso.texto + '</div>' +
+                '<div class="gp-actions"><button type="button" onclick="window._gpSiguiente()">' + (esUltimo ? 'Aceptar' : 'Siguiente') + '</button></div>';
+            document.body.appendChild(b);
+            var top = arribaDisponible ? (r.top - b.offsetHeight - 14) : (r.bottom + 14);
+            top = Math.max(10, Math.min(top, window.innerHeight - b.offsetHeight - 10));
+            var left = Math.min(Math.max(10, r.left), window.innerWidth - b.offsetWidth - 10);
+            b.style.top = top + 'px';
+            b.style.left = left + 'px';
+            window._gpSiguiente = function () { _gpMostrarPaso(pasos, i + 1); };
+        }, 380);
+    }
+
+    var GP_PASOS = [
+        { sel: '#gp-card-enlace', texto: 'Este es tu enlace personal. Compartilo y cada persona que se registre con él queda afiliada a tu código: vas a cobrar una comisión permanente de sus ventas.' },
+        { sel: '#gp-card-ganancias', texto: 'Acá ves cuánto ganaste por el Programa de Afiliados: lo pendiente a liquidar, lo ya confirmado y tu ganancia total. Cuando tengas saldo disponible, pedí el cobro desde "Solicitar cobro".' },
+        { sel: '#gp-card-misafiliados', texto: 'La lista de todas las personas que se registraron con tu enlace, con su actividad y estado.' },
+        { sel: '#c-prox', texto: 'Tus afiliados con fecha de pago configurada, ordenados por fecha. La línea verde te muestra cuánto les falta para completar su objetivo.' },
+        { sel: '#c-top', texto: 'El ranking de quiénes más te generan comisión, según sus pedidos entregados y pagados.' },
+        { sel: '#c-race', texto: 'Compará a tus afiliados período a período —semana, quincena, mes o año— por monto de comisión o cantidad de pedidos.' },
+        { sel: '#gp-card-retiros', texto: 'Acá vas a ver el estado de tus solicitudes de cobro: transferencia o crédito en Stock.' }
+    ];
+
+    // 🆕 Botón "Guía Práctica": reinicia siempre desde el paso 1.
+    window._gpIniciar = function () { _gpMostrarPaso(GP_PASOS, 0); };
+})();
 </script>
 </body>
 </html>
