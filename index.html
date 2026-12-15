@@ -1146,7 +1146,7 @@ body.light-theme .lvl-panel-vermas { color:#000; }
     </div>
     <div class="topbar-right">
         <span class="badge-live">Activo</span>
-        <button class="btn-logout btn-customize" onclick="openInvoicesModal()" title="Mis facturas" aria-label="Facturas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>Facturas</button>
+        <button id="btn-facturas-topbar" class="btn-logout btn-customize" onclick="openInvoicesModal()" title="Mis facturas" aria-label="Facturas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>Facturas</button>
         <button class="btn-logout" onclick="logout()">Salir</button>
     </div>
 </header>
@@ -1339,6 +1339,11 @@ body.light-theme .lvl-panel-vermas { color:#000; }
 
         <!-- VIEW: PEDIDOS -->
         <div class="view active" id="view-pedidos">
+            <!-- 🆕 Disparador de la Guía Práctica guiada (burbujas paso a paso).
+                 Reinicia la guía desde el paso 1 cada vez que se toca, aunque
+                 ya se haya visto antes (ver IIFE "guía práctica" al final del
+                 archivo, función window._gpIniciar). -->
+            <button type="button" id="btn-gp-start" class="btn-gp-start" onclick="window._gpIniciar && window._gpIniciar()">🧭 Comenzar Guía Práctica</button>
             <div class="status-tabs">
                 <button class="stab pend active" id="stab-pendiente" onclick="switchStatus('pendiente')">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1715,7 +1720,7 @@ body.light-theme .lvl-panel-vermas { color:#000; }
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>
-        <p style="margin:0 0 14px;font-size:12px;color:var(--text3)">Pedidos de stock ya pagados a precio mayorista, en camino hacia vos.</p>
+        <p style="margin:0 0 14px;font-size:12px;color:var(--text3)">Pedidos ya pagados a precio mayorista, en camino hacia vos.</p>
         <div id="seguimiento-content"></div>
     </div>
 </div>
@@ -4512,6 +4517,10 @@ function showMain() {
     document.getElementById('main').classList.add('show');
     document.getElementById('badge-code').textContent = 'Cód: ' + currentCode;
     if (typeof window._dispararAvisoConDelay === 'function') window._dispararAvisoConDelay();
+    // 🆕 Guía Práctica guiada: mismo patrón que el aviso de plataforma de
+    // arriba (5s después de que arranca la sesión real), pero solo la
+    // primera vez (ver IIFE "guía práctica" al final del archivo).
+    if (typeof window._dispararGuiaPracticaConDelay === 'function') window._dispararGuiaPracticaConDelay();
 }
 
 // ─── normaliza cualquier pedido crudo a estructura interna ───
@@ -8486,7 +8495,7 @@ window.addEventListener('load', init);
         var box = document.createElement('div');
         box.className = 'afil-sector'; box.id = 'afil-sector';
         box.innerHTML = '<h3>' + ICO + 'Programa de Afiliados</h3>' + filas(s) +
-            '<div class="afil-l"><span>Próxima liquidación</span><b>' + fdia(s.proximaLiquidacion) + '</b></div>' +
+            '<div class="afil-l"><span>Próxima liquidación</span><b>' + fdia(s.proximaLiquidacionDisplay != null ? s.proximaLiquidacionDisplay : s.proximaLiquidacion) + '</b></div>' +
             '<div id="afil-bubble-slot"></div>';
         var h2 = el.querySelector('h2.section-title');
         if (h2 && h2.nextSibling) h2.parentNode.insertBefore(box, h2.nextSibling); else el.insertBefore(box, el.firstChild);
@@ -8544,7 +8553,7 @@ window.addEventListener('load', init);
                 modal('afil-m2', '<h3>Programa de Afiliados</h3>' +
                     '<p>Ganancia pendiente a liquidar de tus afiliados</p>' +
                     L('Ganancia pendiente a liquidar', money(s.resumen.pendienteALiquidar)) +
-                    L('Fecha a liquidar', fdia(s.proximaLiquidacion)) +
+                    L('Fecha a liquidar', fdia(s.proximaLiquidacionDisplay != null ? s.proximaLiquidacionDisplay : s.proximaLiquidacion)) +
                     '<button class="afil-btn" onclick="_afilPaso2Continuar()">Aceptar y Continuar</button>');
             };
             window._afilPaso2Continuar = function () {
@@ -8898,6 +8907,150 @@ window.addEventListener('load', init);
 </script>
 
 <div style="text-align:center;padding:16px 10px 22px;font-size:11px;font-weight:400;color:#9ca3af;">© 2026 Revende Ways | Todos los derechos reservados.</div>
+
+<!-- ══ GUÍA PRÁCTICA GUIADA (burbujas paso a paso) ══
+     🆕 Bloque nuevo, autocontenido — no toca ningún handler, estilo ni
+     función existente. Se dispara solo (5s después de iniciar sesión, una
+     única vez, ver window._dispararGuiaPracticaConDelay llamado desde
+     showMain()) o manualmente desde el botón "Comenzar Guía Práctica"
+     (#btn-gp-start, ver window._gpIniciar). -->
+<script>
+(function () {
+    'use strict';
+    var LS_VISTA = 'rw_guiaPracticaVista';
+
+    var st = document.createElement('style');
+    st.textContent =
+        '.gp-bubble{position:fixed;z-index:99999;width:min(280px,calc(100vw - 24px));background:var(--blue,#0066ff);color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(0,0,0,.4);animation:gpPop .25s ease-out;font-family:inherit}' +
+        '.gp-bubble:before{content:"";position:absolute;width:0;height:0;border:9px solid transparent;left:24px}' +
+        '.gp-bubble.gp-arrow-top:before{top:-18px;border-bottom-color:var(--blue,#0066ff);border-top:0}' +
+        '.gp-bubble.gp-arrow-bottom:before{bottom:-18px;border-top-color:var(--blue,#0066ff);border-bottom:0}' +
+        '.gp-bubble .gp-text{font-size:12.5px;line-height:1.45;margin-bottom:10px}' +
+        '.gp-bubble .gp-actions{display:flex;justify-content:flex-end}' +
+        '.gp-bubble button{background:#fff;color:var(--blue,#0066ff);border:0;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}' +
+        '.gp-highlight{position:relative;z-index:99998;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue,#0066ff) !important;border-radius:10px}' +
+        '.gp-modal-ovl{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px}' +
+        '.gp-modal-box{background:var(--surface,#1c1f2a);color:var(--text,#e8eaf0);border:1px solid var(--border2,rgba(255,255,255,.14));border-radius:16px;padding:20px;max-width:300px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.45);text-align:center}' +
+        '.gp-modal-box p{font-size:13px;font-weight:700;margin-bottom:16px}' +
+        '.gp-modal-box .gp-modal-row{display:flex;gap:10px}' +
+        '.gp-modal-box .gp-modal-row button{flex:1;border-radius:10px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;border:0}' +
+        '.gp-modal-box .gp-continuar{background:var(--blue,#0066ff);color:#fff}' +
+        '.gp-modal-box .gp-terminar{background:var(--surface2,#262b3a);color:var(--text,#e8eaf0);border:1px solid var(--border2,rgba(255,255,255,.14)) !important}' +
+        '.btn-gp-start{display:block;width:100%;background:var(--blue,#0066ff);color:#fff;border:0;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:10px;white-space:nowrap;text-align:center}' +
+        '@keyframes gpPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}';
+    document.head.appendChild(st);
+
+    function _gpMarcarVista() { try { localStorage.setItem(LS_VISTA, '1'); } catch (_) {} }
+    // 🆕 Al terminar el camino "Continuar" (que recorre Estadísticas,
+    // Ganancias y Clientes), vuelve a dejar al usuario en "Pedidos" —
+    // de donde arrancó la guía — en vez de dejarlo en la última vista
+    // que se mostró durante el recorrido.
+    function _gpFinalizarExtendido() {
+        _gpMarcarVista();
+        if (typeof switchView === 'function') { try { switchView('pedidos'); } catch (_) {} }
+    }
+
+    function _gpLimpiar() {
+        var b = document.getElementById('gp-bubble'); if (b) b.remove();
+        document.querySelectorAll('.gp-highlight').forEach(function (e) { e.classList.remove('gp-highlight'); });
+    }
+
+    function _gpMostrarPaso(pasos, i, alTerminar) {
+        _gpLimpiar();
+        if (i >= pasos.length) { if (typeof alTerminar === 'function') alTerminar(); return; }
+        var paso = pasos[i];
+        // 🆕 Blindado: si cambiar de vista llegara a tirar un error interno
+        // (por los datos que esa vista necesita renderizar), no corta la
+        // guía a mitad de camino — se saltea el paso igual que si el
+        // elemento no estuviera disponible.
+        if (paso.view && typeof switchView === 'function') {
+            try { switchView(paso.view); } catch (_) { _gpMostrarPaso(pasos, i + 1, alTerminar); return; }
+        }
+        var el = document.querySelector(paso.sel);
+        if (!el) { _gpMostrarPaso(pasos, i + 1, alTerminar); return; } // si no está en pantalla en este momento, no corta la guía
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function () {
+            var r0 = el.getBoundingClientRect();
+            // 🆕 Si en este momento el elemento existe pero está oculto o sin
+            // tamaño (por ejemplo, la cinta de nivel todavía no terminó de
+            // cargar los datos del revendedor), se saltea el paso en vez de
+            // dibujar la burbuja mal ubicada.
+            if (r0.width === 0 && r0.height === 0) { _gpMostrarPaso(pasos, i + 1, alTerminar); return; }
+            el.classList.add('gp-highlight');
+            var r = el.getBoundingClientRect();
+            var arribaDisponible = r.top > 160;
+            var b = document.createElement('div');
+            b.id = 'gp-bubble';
+            b.className = 'gp-bubble ' + (arribaDisponible ? 'gp-arrow-bottom' : 'gp-arrow-top');
+            b.innerHTML = '<div class="gp-text">' + paso.texto + '</div>' +
+                '<div class="gp-actions"><button type="button" onclick="window._gpSiguiente()">' + (paso.boton || 'Siguiente') + '</button></div>';
+            document.body.appendChild(b);
+            var top = arribaDisponible ? (r.top - b.offsetHeight - 14) : (r.bottom + 14);
+            top = Math.max(10, Math.min(top, window.innerHeight - b.offsetHeight - 10));
+            var left = Math.min(Math.max(10, r.left), window.innerWidth - b.offsetWidth - 10);
+            b.style.top = top + 'px';
+            b.style.left = left + 'px';
+            window._gpSiguiente = function () { _gpMostrarPaso(pasos, i + 1, alTerminar); };
+        }, 380);
+    }
+
+    // ── Pasos 1 a 8 (fijos, tal como se pidió) ──
+    var GP_PASOS_BASE = [
+        { sel: '#btn-fecha-pago', texto: 'Proponete una fecha límite para entregar el pedido y la fecha irá en tu factura para recibir la seña de tus clientes.' },
+        { sel: '.lvl-btn-afiliados', texto: 'Acá podrás compartir tu enlace con los demás y recibir comisiones permanentes de sus ventas.' },
+        { sel: '.lvl-btn-sociedad', texto: 'Acá podés compartir objetivo con alguien de tu ciudad y acortar los tiempos de envío del pedido.' },
+        { view: 'pedidos', sel: '#stab-pendiente', texto: 'Acá verás los pedidos ingresados desde tu catálogo. Lo aprobás desde la opción perfil en la cinta negra del inicio donde se encuentran las categorías de productos.' },
+        { view: 'pedidos', sel: '#stab-pagado', texto: 'Acá verás tus pedidos aprobados de tus clientes y podrás enviarle la factura pendiente de pago desde el botón verde y confirmar pedido al recibir la seña.' },
+        { sel: '#btn-confirmados', texto: 'Acá verás los pedidos que vas confirmando al recibir la seña, podés enviarle la factura automática con la seña paga y el restante a abonar ingresando a la cinta del Cliente y tocando el botón verde. Al completar el objetivo también acá hacés la entrega del pedido a precio mayorista.' },
+        { sel: '#btn-facturas-topbar', texto: 'Acá vas a encontrar el historial de tus facturas pagas: una vez generado el pago, quedan guardadas bajo tu nombre de usuario para que las consultes cuando quieras.' },
+        { sel: '#btn-seguimiento', texto: 'Acá vas a poder seguir el estado de tus envíos: desde que se despachan hasta que los marcás como recibidos.' }
+    ];
+
+    // ── Pasos extendidos (solo si se elige "Continuar") ──
+    var GP_PASOS_EXT = [
+        { view: 'stats', sel: '.menu-btn[data-view="stats"]', texto: 'Acá tenés un resumen completo de tu actividad: pedidos, facturación y ganancias, con gráficos de evolución por semana o por mes.' },
+        { view: 'ganancias', sel: '.menu-btn[data-view="ganancias"]', texto: 'Acá calculás cuánto ganás en cada pedido según los márgenes que configuraste en tu tienda, con el detalle de todas tus ganancias.' },
+        { view: 'ranking', sel: '.menu-btn[data-view="ranking"]', texto: 'Acá está el ranking de tus mejores clientes del mes. Al mejor le podés configurar un regalo para fidelizarlo.' },
+        { sel: '.btn-gift', texto: 'Desde este botón configurás el regalo para tus clientes del mes.' },
+        { sel: '#btn-gear', texto: 'Personalizá el panel: el orden de las secciones y lo que más uses primero.' },
+        { sel: '#btn-actualizar-icon', texto: 'Actualizá los datos del panel en cualquier momento desde acá.', boton: 'Finalizar' }
+    ];
+
+    function _gpMostrarModalContinuar() {
+        var ovl = document.createElement('div');
+        ovl.className = 'gp-modal-ovl';
+        ovl.innerHTML = '<div class="gp-modal-box"><p>¿Continuar con la Guía práctica?</p>' +
+            '<div class="gp-modal-row">' +
+            '<button type="button" class="gp-terminar" onclick="window._gpTerminar()">Terminar</button>' +
+            '<button type="button" class="gp-continuar" onclick="window._gpContinuar()">Continuar</button>' +
+            '</div></div>';
+        document.body.appendChild(ovl);
+        window._gpContinuar = function () { ovl.remove(); _gpMostrarPaso(GP_PASOS_EXT, 0, _gpFinalizarExtendido); };
+        window._gpTerminar = function () {
+            ovl.remove();
+            _gpMarcarVista();
+            _gpMostrarPaso([{ sel: '#btn-gp-start', texto: 'Cuando necesites terminar la Guía Practica dentro de ésta opción podés volver a activarla con mejor tiempo.', boton: 'Aceptar' }], 0, null);
+        };
+    }
+
+    // 🆕 Botón "Comenzar Guía Práctica": reinicia siempre desde el paso 1,
+    // haya sido vista antes o no.
+    window._gpIniciar = function () {
+        if (typeof switchView === 'function') switchView('pedidos');
+        _gpMostrarPaso(GP_PASOS_BASE, 0, _gpMostrarModalContinuar);
+    };
+
+    // 🆕 Disparo automático: 5s después de iniciar sesión, una única vez
+    // (misma lógica de "una vez por carga" que _dispararAvisoConDelay).
+    window._dispararGuiaPracticaConDelay = function () {
+        if (window._gpYaProgramadoEnEstaCarga) return;
+        window._gpYaProgramadoEnEstaCarga = true;
+        var vista; try { vista = localStorage.getItem(LS_VISTA); } catch (_) { vista = null; }
+        if (vista) return;
+        setTimeout(function () { _gpMostrarPaso(GP_PASOS_BASE, 0, _gpMostrarModalContinuar); }, 5000);
+    };
+})();
+</script>
 
 </body>
 </html>
