@@ -761,8 +761,8 @@ function _mostrarSolicitudesPendientes() {
             ${_avatarIntegranteHtml({ nombre: sol.nombre, codigo: sol.codigo }, fotoWrapId)}
             <div class="m-info"><div class="m-name">${esc(sol.nombre || sol.codigo)}</div></div>
             <div class="row" style="margin-top:0;flex:0 0 auto">
-                <button class="btn btn-sm btn-green" onclick="responderMiembro('${esc(sol.sociedadId)}','${esc(sol.codigo)}', true)">Aceptar</button>
-                <button class="btn btn-sm btn-red" onclick="responderMiembro('${esc(sol.sociedadId)}','${esc(sol.codigo)}', false)">Rechazar</button>
+                <button class="btn btn-sm btn-green" onclick="responderMiembro('${escJsAttr(sol.sociedadId)}','${escJsAttr(sol.codigo)}', true)">Aceptar</button>
+                <button class="btn btn-sm btn-red" onclick="responderMiembro('${escJsAttr(sol.sociedadId)}','${escJsAttr(sol.codigo)}', false)">Rechazar</button>
             </div>
         </div>`;
     }).join('');
@@ -813,7 +813,7 @@ function _grupoIconHtml(miembrosAceptados, wrapId) {
         const z = vistos.length - i;
         const left = i * 14;
         const contenido = foto
-            ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(foto).replace(/'/g, "&#39;")}')">`
+            ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${escJsAttr(foto)}')">`
             : `<span>${esc((m.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
         return `<div style="position:absolute;left:${left}px;top:0;width:24px;height:24px;border-radius:50%;background:var(--surface2);border:2px solid var(--bg2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--text2);z-index:${z};overflow:hidden">${contenido}</div>`;
     }).join('');
@@ -838,7 +838,7 @@ function _resolverFotosGrupo(miembrosAceptados, wrapId) {
 function _avatarIntegranteHtml(m, wrapId) {
     const foto = _fotosCache[(m.codigo || '').toUpperCase()];
     const contenido = foto
-        ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(foto).replace(/'/g, "&#39;")}')">`
+        ? `<img src="${esc(foto)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${escJsAttr(foto)}')">`
         : `<span>${esc((m.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
     return `<div id="${wrapId}" style="width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text2);flex-shrink:0;margin-right:8px;overflow:hidden">${contenido}</div>`;
 }
@@ -882,6 +882,17 @@ function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+// 🔒 FIX seguridad: para insertar un valor dentro de un string JS de
+// comillas simples embebido en un atributo onclick="...('valor')...",
+// esc() (escapado HTML) solo no alcanza — el navegador decodifica las
+// entidades del atributo ANTES de interpretar ese texto como JS, así que
+// una comilla simple real en el valor rompería el string de JS pese a
+// estar escapada como &#39;. Se escapa primero para JS (backslash y
+// comilla simple) y recién después para HTML, en ese orden.
+function escJsAttr(s) {
+    return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
+
 // ===== Componente reutilizable: lista de revendedores con buscador + paginado de 5 =====
 const _listaRevState = {};
 
@@ -921,12 +932,12 @@ function _rerenderListaRevendedores(idLista) {
     } else {
         html += pageItems.map(r => `<div class="member-row">
             ${r.fotoPerfil
-                ? `<img src="${esc(r.fotoPerfil)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;margin-right:8px;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${esc(r.fotoPerfil).replace(/'/g, "&#39;")}')">`
+                ? `<img src="${esc(r.fotoPerfil)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;margin-right:8px;cursor:pointer" onclick="event.stopPropagation();abrirFotoLightbox('${escJsAttr(r.fotoPerfil)}')">`
                 : `<div style="width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text2);flex-shrink:0;margin-right:8px">${esc((r.nombre || '?').trim().charAt(0).toUpperCase() || '?')}</div>`}
             <div class="m-info"><div class="m-name">${esc(r.nombre)}</div>
             <div class="m-sub">${esc(r.whatsapp || r.codigo || '')}</div>
             ${r.categoriaLabel ? `<div class="m-cat">${esc(r.categoriaLabel)}</div>` : ''}</div>
-            <button class="btn btn-sm btn-primary" onclick="${st.onInvitar}('${esc(r.codigo)}')">Invitar</button>
+            <button class="btn btn-sm btn-primary" onclick="${st.onInvitar}('${escJsAttr(r.codigo)}')">Invitar</button>
         </div>`).join('');
 
         if (totalPaginas > 1) {
@@ -1214,8 +1225,8 @@ function renderDetalle(sociedadId, obj, sociedad) {
                 html += `<div class="member-row">
                     <div class="m-name m-info">${esc(m.nombre)}</div>
                     <div class="row" style="margin-top:0">
-                        <button class="btn btn-sm btn-green" onclick="responderMiembro('${sociedadId}','${esc(m.codigo)}', true)">Aceptar</button>
-                        <button class="btn btn-sm btn-red" onclick="responderMiembro('${sociedadId}','${esc(m.codigo)}', false)">Rechazar</button>
+                        <button class="btn btn-sm btn-green" onclick="responderMiembro('${sociedadId}','${escJsAttr(m.codigo)}', true)">Aceptar</button>
+                        <button class="btn btn-sm btn-red" onclick="responderMiembro('${sociedadId}','${escJsAttr(m.codigo)}', false)">Rechazar</button>
                     </div>
                 </div>`;
             });
