@@ -545,6 +545,12 @@ try { if (localStorage.getItem('rw_theme') === 'light') document.body.classList.
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 🔒 NUEVO: esc() sola no alcanza para un valor interpolado dentro de un
+// string JS en un atributo onclick="fn('...')" — el navegador decodifica
+// la entidad &#39; antes de parsear el atributo como JS, así que una
+// comilla simple real en el valor rompería el string igual. Mismo fix ya
+// aplicado en sociedad.html.
+function escJsAttr(s) { return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
 const money = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
 const fmtFecha = ms => { if (!ms) return '—'; const d = new Date(ms); return d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); };
 const fmtDia = ms => ms ? new Date(ms).toLocaleDateString('es-AR') : '—';
@@ -1013,7 +1019,7 @@ function moneyCorto(n) { n = Number(n) || 0; return n >= 1e6 ? '$' + (n / 1e6).t
 // clickeable, abre el lightbox flotante si hay foto real.
 function _fotoAfiliadoHtml(a) {
   if (a.fotoPerfil) {
-    return '<img class="af-foto" src="' + esc(a.fotoPerfil) + '" alt="" onclick="event.stopPropagation();abrirFotoAfiliadoLightbox(\'' + esc(a.fotoPerfil).replace(/'/g, '&#39;') + '\')">';
+    return '<img class="af-foto" src="' + esc(a.fotoPerfil) + '" alt="" onclick="event.stopPropagation();abrirFotoAfiliadoLightbox(\'' + escJsAttr(a.fotoPerfil) + '\')">';
   }
   return '<span class="af-foto-ini">' + esc((a.nombre || '?').trim().charAt(0).toUpperCase() || '?') + '</span>';
 }
