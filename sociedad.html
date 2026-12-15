@@ -183,6 +183,17 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
 }
 .confirm-cancel{background:var(--bg3); color:var(--text2); border:1px solid var(--border2) !important}
 .confirm-ok{color:#fff}
+/* 🆕 Animación "de lejos a cerca" (escala + fade-in) solo para el modal de
+   solicitudes de vendedores — escapada por id para no afectar a los demás
+   avisos que comparten .confirm-overlay/.confirm-box (cierre de sociedad,
+   eliminada por admin, etc.). */
+#solicitudSociedadModalGlobal.show .confirm-box{
+    animation: solSocZoomIn .35s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes solSocZoomIn{
+    from{ transform:scale(.8); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+}
 .cat-trigger{
     width:100%; background:var(--bg3); border:1px solid var(--border2); color:var(--text);
     border-radius:9px; padding:10px 12px; font-size:13.5px; font-family:var(--font);
@@ -260,12 +271,13 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             Info
         </button>
-        <!-- 🆕 Ícono "solicitudes para unirse a mi sociedad" — abre el mismo
-             modal que aparece automáticamente al tener solicitudes sin
-             decidir (ver _mostrarSolicitudesPendientes). El puntito
-             rojo de 3px solo se muestra mientras haya alguna sin Aceptar
-             ni Rechazar. -->
-        <button id="btnSolicitudesSociedad" onclick="_mostrarSolicitudesPendientes()" aria-label="Solicitudes para unirse a tu sociedad" style="position:relative;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;width:32px;height:32px;cursor:pointer;flex-shrink:0">
+        <!-- 🆕 Ícono "solicitudes para unirse a mi sociedad" — abre el modal
+             de solicitudes a mano, en cualquier momento (ver
+             _abrirModalSolicitudesManual), a diferencia del aviso automático
+             (_mostrarSolicitudesPendientes) que solo aparece solo si hay algo
+             pendiente. El puntito rojo de 3px solo se muestra mientras haya
+             alguna solicitud sin Aceptar ni Rechazar. -->
+        <button id="btnSolicitudesSociedad" onclick="_abrirModalSolicitudesManual()" aria-label="Solicitudes para unirse a tu sociedad" style="position:relative;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;width:32px;height:32px;cursor:pointer;flex-shrink:0">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="10" r="2.3"/><circle cx="19" cy="10" r="2.3"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/><path d="M1.5 21v-.6a4 4 0 0 1 4-3.9"/><path d="M22.5 21v-.6a4 4 0 0 0-4-3.9"/></svg>
             <span id="dotSolicitudesSociedad" style="display:none;position:absolute;top:5px;right:5px;width:3px;height:3px;border-radius:50%;background:var(--red)"></span>
         </button>
@@ -636,7 +648,9 @@ async function cargarMisSociedades() {
             cont.innerHTML = visibles.map(s => renderSociedadItem(s)).join('');
         }
         _mostrarSiguienteAvisoEliminada();
-        _mostrarSolicitudesPendientes();
+        // 🆕 El aviso automático de solicitudes ahora espera 10s desde que
+        // se cargan los datos, en vez de aparecer de golpe apenas entrás.
+        setTimeout(_mostrarSolicitudesPendientes, 10000);
     } catch (e) {
         cont.innerHTML = '<div class="empty">No se pudieron cargar tus sociedades.</div>';
     }
@@ -750,6 +764,11 @@ function _mostrarSolicitudesPendientes() {
     const overlay = _crearOverlaySolicitud();
     if (!pendientes.length) { overlay.classList.remove('show'); return; }
 
+    // 🔧 Por las dudas el botón haya quedado en "Cerrar" (estado vacío del
+    // modal manual, ver _abrirModalSolicitudesManual), se restaura el texto
+    // que este aviso automático siempre usó.
+    overlay.querySelector('#solSocDespues').textContent = 'Decidir más tarde';
+
     overlay.querySelector('#solSocTitulo').textContent = pendientes.length === 1
         ? `${pendientes[0].nombre || pendientes[0].codigo} quiere unirse a tu sociedad`
         : `Tenés ${pendientes.length} solicitudes para unirte a tus sociedades`;
@@ -776,6 +795,54 @@ function _mostrarSolicitudesPendientes() {
     // que se acumulen handlers de invocaciones anteriores — cada llamada
     // a esta función reemplaza al anterior por completo.
     overlay.querySelector('#solSocDespues').onclick = () => {
+        pendientes.forEach(sol => _solicitudesVistasEnSesion.add(sol.sociedadId + '|' + sol.codigo));
+        overlay.classList.remove('show');
+        _animarGuiaHaciaIcono();
+    };
+}
+
+// 🆕 Abre el modal de solicitudes a mano (tocando el ícono de 3 personitas),
+// a diferencia de _mostrarSolicitudesPendientes (aviso automático, que solo
+// se abre si hay algo pendiente): este SIEMPRE abre, con título fijo y un
+// estado vacío prolijo si no hay ninguna solicitud. Usa la cola completa de
+// solicitudes (sin filtrar por "vistas en sesión"), porque acá el usuario
+// pidió explícitamente ver el estado actual, no un aviso que se posterga.
+function _abrirModalSolicitudesManual() {
+    _actualizarIconoSolicitudes();
+    const pendientes = _solicitudesPendientesQueue;
+    const overlay = _crearOverlaySolicitud();
+    const btnDespues = overlay.querySelector('#solSocDespues');
+
+    overlay.querySelector('#solSocTitulo').textContent = 'Solicitudes de vendedores';
+
+    const lista = overlay.querySelector('#solSocLista');
+    if (!pendientes.length) {
+        lista.innerHTML = '<div class="empty">Sin solicitudes</div>';
+        btnDespues.textContent = 'Cerrar';
+        btnDespues.onclick = () => { overlay.classList.remove('show'); };
+        overlay.classList.add('show');
+        return;
+    }
+
+    lista.innerHTML = pendientes.map((sol, iSol) => {
+        const fotoWrapId = `solSocFoto-${iSol}`.replace(/[^a-zA-Z0-9-]/g, '_');
+        return `<div class="member-row">
+            ${_avatarIntegranteHtml({ nombre: sol.nombre, codigo: sol.codigo }, fotoWrapId)}
+            <div class="m-info"><div class="m-name">${esc(sol.nombre || sol.codigo)}</div></div>
+            <div class="row" style="margin-top:0;flex:0 0 auto">
+                <button class="btn btn-sm btn-green" onclick="responderMiembro('${escJsAttr(sol.sociedadId)}','${escJsAttr(sol.codigo)}', true)">Aceptar</button>
+                <button class="btn btn-sm btn-red" onclick="responderMiembro('${escJsAttr(sol.sociedadId)}','${escJsAttr(sol.codigo)}', false)">Rechazar</button>
+            </div>
+        </div>`;
+    }).join('');
+    pendientes.forEach((sol, iSol) => {
+        const fotoWrapId = `solSocFoto-${iSol}`.replace(/[^a-zA-Z0-9-]/g, '_');
+        setTimeout(() => _resolverFotoIntegrante({ nombre: sol.nombre, codigo: sol.codigo }, fotoWrapId), 0);
+    });
+    overlay.classList.add('show');
+
+    btnDespues.textContent = 'Decidir más tarde';
+    btnDespues.onclick = () => {
         pendientes.forEach(sol => _solicitudesVistasEnSesion.add(sol.sociedadId + '|' + sol.codigo));
         overlay.classList.remove('show');
         _animarGuiaHaciaIcono();
