@@ -6116,6 +6116,12 @@ let _invitacionesSociedadPendientes = 0;
 // Se suma al mismo puntito rojo de "Formar Sociedad" que las invitaciones.
 let _cierresSociedadSinVer = 0;
 
+// 🆕 Solicitudes de terceros para unirse a una sociedad que ESTE usuario
+// creó, todavía sin Aceptar/Rechazar (ver sociedad.html, modal automático
+// "X quiere unirse a tu sociedad"). Se suma al mismo puntito rojo de
+// "Formar Sociedad" que las invitaciones y los cierres sin ver.
+let _solicitudesSociedadPendientes = 0;
+
 // 🆕 Sociedades activas (el usuario es miembro aceptado, pedido todavía
 // sin pagar) del usuario actual, indexadas por categoría/nicho. Se usa en
 // renderPedidoListaView() para bloquear el pago individual mayorista de
@@ -6148,6 +6154,15 @@ async function cargarSeguimiento() {
             return (mi && !mi.cierreVisto) ? acc + 1 : acc;
         }, 0)
         : _cierresSociedadSinVer;
+
+    // 🆕 Solicitudes pendientes de responder en sociedades que YO creé (ver
+    // _solicitudesSociedadPendientes arriba).
+    _solicitudesSociedadPendientes = Array.isArray(rMiasSociedad?.sociedades)
+        ? rMiasSociedad.sociedades.reduce((acc, s) => {
+            if (s.creadorCodigo !== currentCode) return acc;
+            return acc + ((s.miembros || []).filter(m => m.estado === 'pendiente_solicitud').length);
+        }, 0)
+        : _solicitudesSociedadPendientes;
 
     // 🆕 Sociedades activas por categoría (ver _sociedadesActivasPorNicho
     // arriba): solo las que el usuario integra como miembro ACEPTADO y que
@@ -6218,7 +6233,7 @@ function renderSeguimiento() {
     if (badgeSociedad) {
         // 🆕 El puntito ahora también cuenta sociedades cerradas que este
         // usuario todavía no "aceptó" ver, no solo invitaciones pendientes.
-        const totalBadgeSociedad = _invitacionesSociedadPendientes + _cierresSociedadSinVer;
+        const totalBadgeSociedad = _invitacionesSociedadPendientes + _cierresSociedadSinVer + _solicitudesSociedadPendientes;
         badgeSociedad.textContent = totalBadgeSociedad > 9 ? '9+' : String(totalBadgeSociedad);
         badgeSociedad.classList.toggle('show', totalBadgeSociedad > 0);
     }
