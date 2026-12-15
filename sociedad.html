@@ -20,6 +20,17 @@
     --blue:#0066ff; --blue-pale:rgba(0,102,255,.12);
     --radius:10px; --font:'DM Sans',sans-serif;
 }
+/* 🆕 Tema claro — mismos valores que afiliados.html (sincronizado vía
+   localStorage "rw_theme", ver el bloque de JS más abajo). --bg3 no existe en
+   afiliados.html; se le da el mismo valor que --surface2 para mantener la
+   misma sensación de "superficie secundaria" que tiene en tema oscuro. */
+body.light{--bg:#f4f6fb;--bg2:#fff;--bg3:#eef1f8;--surface:#fff;--surface2:#eef1f8;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.15);--text:#161a26;--text2:#4b5368;--text3:#8a91a4}
+/* 🆕 .pill-cerrada y .bar-track usan un rgba(255,255,255,.08) fijo pensado
+   solo para tema oscuro — en tema claro quedaban casi invisibles sobre
+   fondo blanco. Se corrige con el equivalente oscuro-translúcido, sin
+   tocar sus valores en tema oscuro. */
+body.light .pill-cerrada{background:rgba(0,0,0,.06)}
+body.light .bar-track{background:rgba(0,0,0,.08)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{
     background:var(--bg); color:var(--text); font-family:var(--font);
@@ -244,10 +255,19 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
          modal "Ver sociedades" de introduccion.html. Empuja un poco el
          espacio existente entre la portada y "Mis sociedades" en vez de
          superponerse. -->
-    <div style="margin-bottom:10px">
+    <div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px">
         <button onclick="abrirInfoSociedades()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             Info
+        </button>
+        <!-- 🆕 Ícono "solicitudes para unirse a mi sociedad" — abre el mismo
+             modal que aparece automáticamente al tener solicitudes sin
+             decidir (ver _mostrarSolicitudesPendientes). El puntito
+             rojo de 3px solo se muestra mientras haya alguna sin Aceptar
+             ni Rechazar. -->
+        <button id="btnSolicitudesSociedad" onclick="_mostrarSolicitudesPendientes()" aria-label="Solicitudes para unirse a tu sociedad" style="position:relative;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;width:32px;height:32px;cursor:pointer;flex-shrink:0">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="10" r="2.3"/><circle cx="19" cy="10" r="2.3"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/><path d="M1.5 21v-.6a4 4 0 0 1 4-3.9"/><path d="M22.5 21v-.6a4 4 0 0 0-4-3.9"/></svg>
+            <span id="dotSolicitudesSociedad" style="display:none;position:absolute;top:5px;right:5px;width:3px;height:3px;border-radius:50%;background:var(--red)"></span>
         </button>
     </div>
 
@@ -306,17 +326,16 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
 </div>
 
 <!-- 🆕 Modal "Info" — mismo contenido que el modal "Ver sociedades" de
-     introduccion.html, con la estética oscura propia de sociedad.html
-     (azul/verde para detalles, blanco para texto y divisores). Esta
-     página no tiene tema claro, así que el modal queda fijo en oscuro
-     igual que el resto de sociedad.html. -->
-<div id="modalInfoSociedades" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:110;display:flex;align-items:flex-end;justify-content:center">
-    <div style="background:var(--bg2);border-radius:18px 18px 0 0;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;padding:18px">
+     introduccion.html. Estética (centrado, blur, bordes redondeados
+     completos) igualada a la del modal "Info" de afiliados.html; el
+     contenido/texto no se tocó. Ahora respeta el tema claro/oscuro. -->
+<div id="modalInfoSociedades" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:110;display:flex;align-items:center;justify-content:center;padding:18px">
+    <div style="background:var(--surface);border:1px solid var(--border2);border-radius:16px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;padding:20px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
-            <strong style="font-size:15px;color:#fff">Sociedades</strong>
-            <button onclick="cerrarInfoSociedades()" style="background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:8px;width:30px;height:30px;cursor:pointer">✕</button>
+            <strong style="font-size:15px;color:var(--text)">Sociedades</strong>
+            <button onclick="cerrarInfoSociedades()" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);border-radius:8px;width:30px;height:30px;cursor:pointer">✕</button>
         </div>
-        <div style="font-size:13.5px;line-height:1.65;color:#fff">
+        <div style="font-size:13.5px;line-height:1.65;color:var(--text)">
             <p style="margin-bottom:12px"><strong style="color:var(--blue)">Para qué sirve:</strong> cada categoría tiene un objetivo para poder habilitar el envío del pedido. La idea es que cada emprendedor se tome su negocio con un propósito, se ponga metas y las cumpla. Si solo no llegás a tu objetivo, sumando tus pedidos pendientes con los de otros revendedores de tu zona lo alcanzan entre todos mucho más rápido — y así habilitan el envío antes.</p>
             <p style="margin-bottom:12px"><strong style="color:var(--blue)">Qué es:</strong> te juntás con otro(s) revendedor(es) de tu misma ciudad y misma categoría para sumar fuerzas y alcanzar juntos el objetivo del pedido.</p>
             <p style="margin-bottom:12px;padding:12px 14px;background:var(--green-pale);border-left:3px solid var(--green);border-radius:8px"><strong style="color:var(--green)">Tus ganancias siguen siendo tuyas:</strong> no se reparte nada ajeno — cada integrante conserva sus propias estadísticas y cobra su propia ganancia por separado, exactamente como si hubiera pedido solo. Lo único que se suma es el avance hacia el objetivo en común.</p>
@@ -324,7 +343,7 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
             <p style="margin-bottom:12px"><strong style="color:var(--blue)">Cómo armarla:</strong> podés crear una sociedad abierta en tu ciudad/categoría para que otros se sumen, o buscar una ya existente y pedir unirte. Las invitaciones son abiertas, por nombre y número de WhatsApp — no hace falta ningún código.</p>
             <p style="margin-bottom:12px"><strong style="color:var(--blue)">Flujo:</strong> al aceptar, tus pedidos pendientes de esa categoría pasan a sumar a un objetivo en común, con una barra que muestra el avance — cuanta más gente se suma, antes se completa. Así tus clientes reciben los productos mucho antes.</p>
             <p style="margin-bottom:12px;color:var(--green);font-weight:600">Ideal para categorías con objetivos más altos: en vez de esperar semanas juntando pedidos en soledad, sumando 2 o 3 revendedores de tu ciudad se llega mucho más rápido.</p>
-            <p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--border);font-weight:700;font-size:14px;color:#fff">Cuanto antes se completa, antes se despacha y antes cobra cada uno su parte.</p>
+            <p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--border);font-weight:700;font-size:14px;color:var(--text)">Cuanto antes se completa, antes se despacha y antes cobra cada uno su parte.</p>
         </div>
     </div>
 </div>
@@ -350,6 +369,10 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
 // revendedor logueado, sin tocar ni depender de ningún otro archivo.
 // ═══════════════════════════════════════════════════════════════
 
+// 🆕 Sincroniza tema claro/oscuro con la preferencia elegida en
+// index(1).html (misma clave de localStorage que ya lee afiliados.html).
+try { if (localStorage.getItem('rw_theme') === 'light') document.body.classList.add('light'); } catch (_) {}
+
 const WORKER_SOCIEDADES = 'https://sociedadesworker.tuweb.workers.dev';
 const S_KEY = 'rw_reseller_v1';
 
@@ -363,6 +386,25 @@ let miCodigo = '';
 let miUid = '';
 let miNombre = '';
 let miCiudad = '';
+
+// 🆕 Caché de sociedades vistas en "Buscar sociedades abiertas" — guarda el
+// objeto completo que ya viaja en /buscar (miembros, estado, etc.) para
+// poder usarlo como respaldo en refrescarDetalle() cuando la sociedad
+// todavía no es "mía" (no está en /mias).
+let _sociedadesBuscarCache = {};
+// 🆕 Estado del listado de "sociedades abiertas" dentro de la búsqueda
+// (buscador por creador + paginado de a 3 con "Ver más").
+let _sociedadesBuscarState = { lista: [], filtro: '', verMas: 3 };
+
+// 🆕 Solicitudes de terceros para unirse a sociedades que YO creé, sin
+// Aceptar/Rechazar todavía (ver cargarMisSociedades y
+// _mostrarSolicitudesPendientes). Alimenta el puntito del ícono de
+// "3 personitas" junto al botón Info.
+let _solicitudesPendientesQueue = [];
+// Solicitudes que el usuario ya vio y postergó con "Decidir más tarde" en
+// esta misma sesión de página — no vuelven a aparecer solas, pero siguen
+// contando para el puntito y se pueden ver tocando el ícono.
+let _solicitudesVistasEnSesion = new Set();
 
 function toast(msg, ok) {
     const t = document.getElementById('toast');
@@ -573,12 +615,28 @@ async function cargarMisSociedades() {
                 return { sociedadId: s.id, otros };
             })
             .filter(Boolean);
+
+        // 🆕 Solicitudes de terceros para unirse a sociedades que YO creé,
+        // todavía sin Aceptar/Rechazar — alimenta el puntito del ícono y la
+        // cola del modal automático (ver _mostrarSolicitudesPendientes).
+        _solicitudesPendientesQueue = [];
+        todas.forEach(s => {
+            if (s.creadorCodigo !== miCodigo) return;
+            (s.miembros || []).forEach(m => {
+                if (m.estado === 'pendiente_solicitud') {
+                    _solicitudesPendientesQueue.push({ sociedadId: s.id, codigo: m.codigo, nombre: m.nombre });
+                }
+            });
+        });
+        _actualizarIconoSolicitudes();
+
         if (!visibles.length) {
             cont.innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div>Todavía no formás parte de ninguna sociedad.</div></div>';
         } else {
             cont.innerHTML = visibles.map(s => renderSociedadItem(s)).join('');
         }
         _mostrarSiguienteAvisoEliminada();
+        _mostrarSolicitudesPendientes();
     } catch (e) {
         cont.innerHTML = '<div class="empty">No se pudieron cargar tus sociedades.</div>';
     }
@@ -626,6 +684,102 @@ function _mostrarSiguienteAvisoEliminada() {
         _mostrarSiguienteAvisoEliminada();
     };
     btn.addEventListener('click', onAceptar);
+}
+
+// 🆕 Muestra/oculta el puntito rojo (3px) del ícono de "3 personitas" junto
+// al botón Info — visible mientras haya al menos una solicitud sin
+// Aceptar ni Rechazar (se cuentan también las que el usuario postergó con
+// "Decidir más tarde": esas solo dejan de reaparecer solas, pero siguen
+// pendientes de decisión).
+function _actualizarIconoSolicitudes() {
+    const dot = document.getElementById('dotSolicitudesSociedad');
+    if (dot) dot.style.display = _solicitudesPendientesQueue.length ? 'block' : 'none';
+}
+
+// 🆕 Animación "guía" desde el modal de solicitud hacia el ícono de "3
+// personitas", al tocar "Decidir más tarde" — un punto que viaja desde el
+// centro de la pantalla hasta la posición real del ícono y se desvanece.
+function _animarGuiaHaciaIcono() {
+    const icono = document.getElementById('btnSolicitudesSociedad');
+    if (!icono) return;
+    const destino = icono.getBoundingClientRect();
+    const punto = document.createElement('div');
+    punto.style.cssText = `position:fixed;z-index:650;width:14px;height:14px;border-radius:50%;
+        background:var(--amber);box-shadow:0 0 0 6px var(--amber-pale);pointer-events:none;
+        left:${window.innerWidth / 2 - 7}px;top:${window.innerHeight / 2 - 7}px;
+        transition:left .5s cubic-bezier(.3,.6,.3,1),top .5s cubic-bezier(.3,.6,.3,1),opacity .5s ease,transform .5s ease;
+        opacity:1;transform:scale(1)`;
+    document.body.appendChild(punto);
+    requestAnimationFrame(() => {
+        punto.style.left = (destino.left + destino.width / 2 - 7) + 'px';
+        punto.style.top = (destino.top + destino.height / 2 - 7) + 'px';
+        punto.style.opacity = '0';
+        punto.style.transform = 'scale(.4)';
+    });
+    setTimeout(() => punto.remove(), 560);
+}
+
+function _crearOverlaySolicitud() {
+    let overlay = document.getElementById('solicitudSociedadModalGlobal');
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'solicitudSociedadModalGlobal';
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+        <div class="confirm-box" style="text-align:left">
+            <h3 id="solSocTitulo" style="text-align:center;margin-bottom:14px"></h3>
+            <div id="solSocLista"></div>
+            <button class="btn btn-outline btn-sm" id="solSocDespues" style="width:100%;margin-top:10px">Decidir más tarde</button>
+        </div>`;
+    document.body.appendChild(overlay);
+    return overlay;
+}
+
+// 🆕 Aviso automático y profesional de solicitudes para unirse a una
+// sociedad que YO creé. Si hay más de una, se muestran TODAS juntas en
+// fila dentro del mismo modal, cada una con su foto, nombre y sus propios
+// botones Aceptar/Rechazar (mismo patrón que ya usa el detalle de una
+// sociedad puntual, sección "SOLICITUDES PARA UNIRSE", vía
+// responderMiembro() directo por fila). "Decidir más tarde" posterga TODAS
+// las que estén listadas en ese momento (siguen en el ícono de "3
+// personitas", no se pierden). También se abre a mano tocando ese ícono.
+function _mostrarSolicitudesPendientes() {
+    _actualizarIconoSolicitudes();
+    const pendientes = _solicitudesPendientesQueue.filter(s => !_solicitudesVistasEnSesion.has(s.sociedadId + '|' + s.codigo));
+
+    const overlay = _crearOverlaySolicitud();
+    if (!pendientes.length) { overlay.classList.remove('show'); return; }
+
+    overlay.querySelector('#solSocTitulo').textContent = pendientes.length === 1
+        ? `${pendientes[0].nombre || pendientes[0].codigo} quiere unirse a tu sociedad`
+        : `Tenés ${pendientes.length} solicitudes para unirte a tus sociedades`;
+
+    const lista = overlay.querySelector('#solSocLista');
+    lista.innerHTML = pendientes.map((sol, iSol) => {
+        const fotoWrapId = `solSocFoto-${iSol}`.replace(/[^a-zA-Z0-9-]/g, '_');
+        return `<div class="member-row">
+            ${_avatarIntegranteHtml({ nombre: sol.nombre, codigo: sol.codigo }, fotoWrapId)}
+            <div class="m-info"><div class="m-name">${esc(sol.nombre || sol.codigo)}</div></div>
+            <div class="row" style="margin-top:0;flex:0 0 auto">
+                <button class="btn btn-sm btn-green" onclick="responderMiembro('${esc(sol.sociedadId)}','${esc(sol.codigo)}', true)">Aceptar</button>
+                <button class="btn btn-sm btn-red" onclick="responderMiembro('${esc(sol.sociedadId)}','${esc(sol.codigo)}', false)">Rechazar</button>
+            </div>
+        </div>`;
+    }).join('');
+    pendientes.forEach((sol, iSol) => {
+        const fotoWrapId = `solSocFoto-${iSol}`.replace(/[^a-zA-Z0-9-]/g, '_');
+        setTimeout(() => _resolverFotoIntegrante({ nombre: sol.nombre, codigo: sol.codigo }, fotoWrapId), 0);
+    });
+    overlay.classList.add('show');
+
+    // Reasignar la propiedad .onclick (en vez de addEventListener) evita
+    // que se acumulen handlers de invocaciones anteriores — cada llamada
+    // a esta función reemplaza al anterior por completo.
+    overlay.querySelector('#solSocDespues').onclick = () => {
+        pendientes.forEach(sol => _solicitudesVistasEnSesion.add(sol.sociedadId + '|' + sol.codigo));
+        overlay.classList.remove('show');
+        _animarGuiaHaciaIcono();
+    };
 }
 
 // 🆕 NUEVO: caché simple codigo->fotoPerfil para los íconos agrupados de
@@ -835,22 +989,75 @@ async function buscarSociedades() {
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Error');
 
-        let html = '';
-        if (data.sociedades.length) {
-            html += '<div style="font-size:11px;color:var(--text2);margin-bottom:6px;font-weight:700">SOCIEDADES ABIERTAS</div>';
-            html += data.sociedades.map(s => `<div class="soc-item" onclick="abrirDetalle('${s.id}')">
-                <div class="soc-head"><strong>Creada por ${esc(s.creadorNombre)}</strong>${pillEstado(s)}</div>
-                <div class="soc-meta">${(s.miembros||[]).filter(m=>m.estado==='aceptado').length} integrante(s) — tocá para pedir unirte</div>
-            </div>`).join('');
-        }
+        // 🆕 Se cachea el objeto completo de cada sociedad (miembros, estado,
+        // etc.) para que refrescarDetalle() lo pueda usar como respaldo
+        // cuando la sociedad todavía no es "mía" (no está en /mias) — antes
+        // se descartaba y el detalle quedaba vacío (sin botón "Solicitar
+        // unirme" ni lista de integrantes).
+        (data.sociedades || []).forEach(s => { _sociedadesBuscarCache[s.id] = s; });
+        _sociedadesBuscarState = { lista: data.sociedades || [], filtro: '', verMas: 3 };
+
+        let html = '<div id="sociedadesBuscarWrap"></div>';
+        // 🆕 Línea divisoria clara entre "sociedades creadas" y "revendedores
+        // para invitar/crear sociedad" — antes se fundían sin ninguna separación.
+        if ((data.sociedades || []).length) html += '<div class="sep"></div>';
         html += '<div style="font-size:11px;color:var(--text2);margin:12px 0 6px;font-weight:700">REVENDEDORES DE TU CIUDAD</div>';
         html += '<div id="listaRevendedoresBuscar"></div>';
         cont.innerHTML = html;
+
+        _rerenderSociedadesBuscar();
 
         window._categoriaBusquedaActual = categoria;
         montarListaRevendedores('buscar-ciudad', 'listaRevendedoresBuscar', data.revendedores || [], '_invitarDesdeBusqueda');
     } catch (e) {
         cont.innerHTML = '<div class="empty">No se pudo buscar.</div>';
+    }
+}
+
+// 🆕 Lista de "sociedades abiertas" encontradas, separada de la de
+// revendedores: buscador que filtra solo por datos del creador (nombre o
+// código) y paginado incremental de a 3 con botón "Ver más". Mismo patrón
+// de conservar el foco del input que ya usa _rerenderListaRevendedores().
+function _rerenderSociedadesBuscar() {
+    const wrap = document.getElementById('sociedadesBuscarWrap');
+    if (!wrap) return;
+    const st = _sociedadesBuscarState;
+    if (!st.lista.length) { wrap.innerHTML = ''; return; }
+
+    const f = st.filtro.trim().toLowerCase();
+    const filtradas = !f ? st.lista : st.lista.filter(s => {
+        const campos = [s.creadorNombre, s.creadorCodigo].map(x => String(x || '').toLowerCase());
+        return campos.some(c => c.includes(f));
+    });
+
+    let html = '<div style="font-size:11px;color:var(--text2);margin-bottom:6px;font-weight:700">SOCIEDADES ABIERTAS</div>';
+    html += `<input type="text" placeholder="Buscar por nombre del creador..."
+        value="${esc(st.filtro)}" style="margin-bottom:8px"
+        oninput="_sociedadesBuscarState.filtro = this.value; _sociedadesBuscarState.verMas = 3; _rerenderSociedadesBuscar()">`;
+
+    if (!filtradas.length) {
+        html += '<div class="empty">No encontramos coincidencias.</div>';
+    } else {
+        const visibles = filtradas.slice(0, st.verMas);
+        html += visibles.map(s => renderSociedadItem(s)).join('');
+        if (filtradas.length > visibles.length) {
+            html += `<button class="btn btn-outline btn-sm" style="width:100%;margin-top:4px"
+                onclick="_sociedadesBuscarState.verMas += 3; _rerenderSociedadesBuscar()">Ver más</button>`;
+        }
+    }
+
+    const inputPrevio = wrap.querySelector('input');
+    const teniaFoco = inputPrevio && document.activeElement === inputPrevio;
+    const cursorPos = teniaFoco ? inputPrevio.selectionStart : null;
+
+    wrap.innerHTML = html;
+
+    if (teniaFoco) {
+        const inputNuevo = wrap.querySelector('input');
+        if (inputNuevo) {
+            inputNuevo.focus();
+            try { inputNuevo.setSelectionRange(cursorPos, cursorPos); } catch (_) {}
+        }
     }
 }
 
@@ -934,7 +1141,11 @@ async function refrescarDetalle(sociedadId) {
         const mias = await resMias.json();
         if (!obj.ok) throw new Error(obj.error || 'Error');
         const sociedad = (mias.sociedades || []).find(s => s.id === sociedadId);
-        sociedadActual = sociedad || { id: sociedadId };
+        // 🆕 Si todavía no soy miembro (sociedad encontrada en "Buscar
+        // sociedades abiertas", no viaja en /mias), se usa el objeto completo
+        // cacheado en la búsqueda en vez del stub vacío {id} de antes — así
+        // "Solicitar unirme" y el conteo/lista de "INTEGRANTES" sí tienen datos.
+        sociedadActual = sociedad || _sociedadesBuscarCache[sociedadId] || { id: sociedadId };
         renderDetalle(sociedadId, obj, sociedadActual);
     } catch (e) {
         document.getElementById('detBody').innerHTML = `<div class="empty">No se pudo cargar: ${esc(e.message)}</div>`;
@@ -952,6 +1163,9 @@ function renderDetalle(sociedadId, obj, sociedad) {
     const soyCreador = sociedad.creadorCodigo === miCodigo;
     const tienePendiente = miMiembro && miMiembro.estado === 'pendiente_invitacion';
     const puedoSolicitar = !miMiembro;
+    // 🆕 Conteo para el título "INTEGRANTES" — mismo criterio que ya usa el
+    // resto del archivo (soc-meta, renderSociedadItem) para "N integrante(s)".
+    const integrantesCount = (sociedad.miembros || []).filter(m => m.estado === 'aceptado').length;
 
     let html = `
         <div style="font-size:12px;color:var(--text2);margin-bottom:4px">Progreso hacia el objetivo (${unidad === 'unidades' ? 'unidades' : 'monto mayorista'})</div>
@@ -964,7 +1178,7 @@ function renderDetalle(sociedadId, obj, sociedad) {
             ${obj.cumplido ? '✅ Objetivo alcanzado — ya se puede pagar el lote' : 'Todavía falta sumar pedidos para llegar al mínimo de la categoría'}
         </div>
         <div class="sep"></div>
-        <div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px">INTEGRANTES</div>
+        <div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px">INTEGRANTES (${integrantesCount})</div>
     `;
 
     (sociedad.miembros || []).forEach((m, iM) => {
@@ -1016,8 +1230,12 @@ function renderDetalle(sociedadId, obj, sociedad) {
                 <button class="btn btn-red" onclick="responder('${sociedadId}', false)">Rechazar</button>
             </div>
         </div>`;
+    } else if (miMiembro && miMiembro.estado === 'pendiente_solicitud' && !soyCreador) {
+        // 🆕 Ya pedí unirme y todavía no me respondieron — antes el botón
+        // directamente desaparecía sin ningún aviso.
+        html += `<button class="btn btn-outline" disabled>Solicitud Enviada</button>`;
     } else if (puedoSolicitar && sociedad.estado === 'abierta') {
-        html += `<button class="btn btn-outline" onclick="solicitarUnirme('${sociedadId}')">Pedir unirme a esta sociedad</button>`;
+        html += `<button class="btn btn-outline" onclick="solicitarUnirme('${sociedadId}')">Solicitar unirme</button>`;
     } else if (soyCreador && sociedad.estado === 'abierta') {
         html += `
             <label>Invitar revendedores de tu ciudad</label>
