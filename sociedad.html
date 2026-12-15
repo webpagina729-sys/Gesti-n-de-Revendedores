@@ -973,8 +973,9 @@ async function crearSociedad() {
     const btn = document.getElementById('btnCrear');
     btn.disabled = true; btn.textContent = 'Creando...';
     try {
+        const _idTokenCrear = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/crear`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenCrear },
             body: JSON.stringify({ codigoVendedor: miCodigo, ciudad: miCiudad, categoria, nombreSociedad })
         });
         const data = await res.json();
@@ -1078,6 +1079,7 @@ function _invitarDesdeBusqueda(codigo) {
 
 async function crearEInvitar(categoria, codigoInvitado) {
     try {
+        const _idTokenCEI = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         // 🔧 FIX: si ya tengo una sociedad abierta para esta misma categoría,
         // invito ahí en vez de crear una duplicada — antes este botón SIEMPRE
         // creaba una sociedad nueva, aunque ya hubiera una mía esperando gente.
@@ -1092,7 +1094,7 @@ async function crearEInvitar(categoria, codigoInvitado) {
 
         if (!sociedadId) {
             const resCrear = await fetch(`${WORKER_SOCIEDADES}/crear`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenCEI },
                 body: JSON.stringify({ codigoVendedor: miCodigo, ciudad: miCiudad, categoria })
             });
             const dataCrear = await resCrear.json();
@@ -1101,7 +1103,7 @@ async function crearEInvitar(categoria, codigoInvitado) {
         }
 
         const resInv = await fetch(`${WORKER_SOCIEDADES}/invitar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenCEI },
             body: JSON.stringify({ sociedadId, codigoInvitado })
         });
         const dataInv = await resInv.json();
@@ -1322,8 +1324,9 @@ function _invitarDesdeSociedad(codigo) {
 
 async function responder(sociedadId, aceptar) {
     try {
+        const _idTokenResp = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/responder`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenResp },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo, aceptar })
         });
         const data = await res.json();
@@ -1342,8 +1345,9 @@ async function responder(sociedadId, aceptar) {
 // cambia el estado es al solicitante).
 async function responderMiembro(sociedadId, codigoSolicitante, aceptar) {
     try {
+        const _idTokenRespM = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/responder`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenRespM },
             body: JSON.stringify({ sociedadId, codigoVendedor: codigoSolicitante, aceptar })
         });
         const data = await res.json();
@@ -1358,8 +1362,9 @@ async function responderMiembro(sociedadId, codigoSolicitante, aceptar) {
 
 async function solicitarUnirme(sociedadId) {
     try {
+        const _idTokenSolic = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/solicitar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenSolic },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo })
         });
         const data = await res.json();
@@ -1402,8 +1407,9 @@ async function invitarPorWaOCuit(sociedadId) {
 
 async function invitarDirecto(sociedadId, datosInvitado) {
     try {
+        const _idTokenInvDir = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/invitar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenInvDir },
             body: JSON.stringify({ sociedadId, ...datosInvitado })
         });
         const data = await res.json();
@@ -1487,8 +1493,9 @@ async function _checkRetornoMercadoPago() {
 
 async function salirSociedad(sociedadId) {
     try {
+        const _idTokenSalir = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/salir`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenSalir },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo })
         });
         const data = await res.json();
@@ -1506,8 +1513,9 @@ async function salirSociedad(sociedadId) {
 async function cerrarSociedad(sociedadId) {
     if (!(await confirmarModal('Los integrantes ya no van a poder sumar pedidos a ella.', { titulo: '¿Cerrar esta sociedad?', textoConfirmar: 'Cerrar sociedad', danger: true }))) return;
     try {
+        const _idTokenCerrar = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/cerrar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenCerrar },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo })
         });
         const data = await res.json();
@@ -1525,8 +1533,9 @@ async function cerrarSociedad(sociedadId) {
 // index(1).html) para esta sociedad puntual.
 async function aceptarCierreSociedad(sociedadId) {
     try {
+        const _idTokenCierreV = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/cierre-visto`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenCierreV },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo })
         });
         const data = await res.json();
@@ -1539,8 +1548,9 @@ async function aceptarCierreSociedad(sociedadId) {
 
 async function reactivarSociedad(sociedadId) {
     try {
+        const _idTokenReact = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/reactivar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenReact },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo })
         });
         const data = await res.json();
@@ -1556,8 +1566,9 @@ async function reactivarSociedad(sociedadId) {
 async function eliminarSociedad(sociedadId) {
     if (!(await confirmarModal('Esta acción no se puede deshacer.', { titulo: '¿Eliminar esta sociedad?', textoConfirmar: 'Eliminar', danger: true }))) return;
     try {
+        const _idTokenElim = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const res = await fetch(`${WORKER_SOCIEDADES}/eliminar-sociedad`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idTokenElim },
             body: JSON.stringify({ sociedadId, codigoVendedor: miCodigo })
         });
         const data = await res.json();
