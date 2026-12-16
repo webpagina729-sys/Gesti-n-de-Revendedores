@@ -1667,18 +1667,27 @@ async function eliminarSociedad(sociedadId) {
     var st = document.createElement('style');
     st.textContent =
         '.gp-bubble{position:fixed;z-index:99999;width:min(280px,calc(100vw - 24px));background:var(--blue,#0066ff);color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(0,0,0,.4);animation:gpPop .25s ease-out;font-family:inherit}' +
-        '.gp-bubble:before{content:"";position:absolute;width:0;height:0;border:9px solid transparent;left:24px}' +
-        '.gp-bubble.gp-arrow-top:before{top:-18px;border-bottom-color:var(--blue,#0066ff);border-top:0}' +
-        '.gp-bubble.gp-arrow-bottom:before{bottom:-18px;border-top-color:var(--blue,#0066ff);border-bottom:0}' +
+        // 🔧 FIX: la flechita ahora es un elemento propio (.gp-arrow) con su
+        // "left" calculado en JS según el centro real del botón señalado —
+        // antes estaba fija a 24px del globo y, si el globo se corría para
+        // no salirse de la pantalla, la flecha quedaba apuntando a otro
+        // botón distinto del que se explicaba.
+        '.gp-bubble .gp-arrow{position:absolute;width:0;height:0;border:9px solid transparent}' +
+        '.gp-bubble .gp-arrow.gp-arrow-top{top:-18px;border-bottom-color:var(--blue,#0066ff);border-top:0}' +
+        '.gp-bubble .gp-arrow.gp-arrow-bottom{bottom:-18px;border-top-color:var(--blue,#0066ff);border-bottom:0}' +
         '.gp-bubble .gp-text{font-size:12.5px;line-height:1.45;margin-bottom:10px}' +
         '.gp-bubble .gp-actions{display:flex;justify-content:flex-end}' +
         '.gp-bubble button{background:#fff;color:var(--blue,#0066ff);border:0;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}' +
         '.gp-highlight{position:relative;z-index:99998;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue,#0066ff) !important;border-radius:10px}' +
+        // 🆕 Spotlight: oscurece toda la pantalla y deja a la vista, sin
+        // atenuar, solo el botón que se está explicando. No intercepta clics.
+        '.gp-spotlight{position:fixed;z-index:99997;pointer-events:none;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.62)}' +
         '@keyframes gpPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}';
     document.head.appendChild(st);
 
     function _gpLimpiar() {
         var b = document.getElementById('gp-bubble'); if (b) b.remove();
+        var sp = document.getElementById('gp-spotlight'); if (sp) sp.remove();
         document.querySelectorAll('.gp-highlight').forEach(function (e) { e.classList.remove('gp-highlight'); });
     }
 
@@ -1697,11 +1706,24 @@ async function eliminarSociedad(sociedadId) {
             el.classList.add('gp-highlight');
             var r = el.getBoundingClientRect();
             var arribaDisponible = r.top > 160;
+
+            // 🆕 Spotlight: recorte exacto sobre el botón, oscurece el resto.
+            var pad = 6;
+            var sp = document.createElement('div');
+            sp.id = 'gp-spotlight';
+            sp.className = 'gp-spotlight';
+            sp.style.top = (r.top - pad) + 'px';
+            sp.style.left = (r.left - pad) + 'px';
+            sp.style.width = (r.width + pad * 2) + 'px';
+            sp.style.height = (r.height + pad * 2) + 'px';
+            document.body.appendChild(sp);
+
             var b = document.createElement('div');
             b.id = 'gp-bubble';
-            b.className = 'gp-bubble ' + (arribaDisponible ? 'gp-arrow-bottom' : 'gp-arrow-top');
+            b.className = 'gp-bubble';
             var esUltimo = i === pasos.length - 1;
-            b.innerHTML = '<div class="gp-text">' + paso.texto + '</div>' +
+            b.innerHTML = '<div class="gp-arrow ' + (arribaDisponible ? 'gp-arrow-bottom' : 'gp-arrow-top') + '"></div>' +
+                '<div class="gp-text">' + paso.texto + '</div>' +
                 '<div class="gp-actions"><button type="button" onclick="window._gpSiguiente()">' + (esUltimo ? 'Aceptar' : 'Siguiente') + '</button></div>';
             document.body.appendChild(b);
             var top = arribaDisponible ? (r.top - b.offsetHeight - 14) : (r.bottom + 14);
@@ -1709,6 +1731,12 @@ async function eliminarSociedad(sociedadId) {
             var left = Math.min(Math.max(10, r.left), window.innerWidth - b.offsetWidth - 10);
             b.style.top = top + 'px';
             b.style.left = left + 'px';
+            // 🔧 FIX: la flecha apunta al centro REAL del botón, recortada
+            // dentro del ancho del globo para que nunca quede fuera de su borde.
+            var centroBoton = r.left + r.width / 2;
+            var arrowLeft = Math.max(16, Math.min(centroBoton - left, b.offsetWidth - 16));
+            var arrowEl = b.querySelector('.gp-arrow');
+            if (arrowEl) arrowEl.style.left = arrowLeft + 'px';
             window._gpSiguiente = function () { _gpMostrarPaso(pasos, i + 1); };
         }, 380);
     }
