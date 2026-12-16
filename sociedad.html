@@ -267,10 +267,18 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
          espacio existente entre la portada y "Mis sociedades" en vez de
          superponerse. -->
     <div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <button onclick="abrirInfoSociedades()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            Info
-        </button>
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <button onclick="abrirInfoSociedades()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                Info
+            </button>
+            <!-- 🆕 Disparador de la Guía Práctica guiada (burbujas paso a paso).
+                 Reinicia la guía desde el paso 1 cada vez que se toca. -->
+            <button id="btn-gp-start" onclick="window._gpIniciar && window._gpIniciar()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;white-space:nowrap">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                Guía Práctica
+            </button>
+        </div>
         <!-- 🆕 Ícono "solicitudes para unirse a mi sociedad" — abre el modal
              de solicitudes a mano, en cualquier momento (ver
              _abrirModalSolicitudesManual), a diferencia del aviso automático
@@ -293,7 +301,7 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
     </div>
 
     <!-- Crear nueva -->
-    <div class="card">
+    <div class="card" id="gp-card-crear">
         <h2>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Formar una sociedad nueva
@@ -313,7 +321,7 @@ select:focus,input:focus{outline:none; border-color:var(--blue)}
     </div>
 
     <!-- Buscar / unirse -->
-    <div class="card">
+    <div class="card" id="gp-card-buscar">
         <h2>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             Buscar sociedades abiertas
@@ -1647,6 +1655,74 @@ async function eliminarSociedad(sociedadId) {
         toast('No se pudo eliminar: ' + e.message, false);
     }
 }
+</script>
+
+<!-- ══ GUÍA PRÁCTICA GUIADA (burbujas paso a paso) ══
+     🆕 Bloque nuevo, autocontenido — no toca ningún handler, estilo ni
+     función existente. Se dispara solo manualmente, desde el botón "Guía
+     Práctica" al lado de "Info" (#btn-gp-start, ver window._gpIniciar). -->
+<script>
+(function () {
+    'use strict';
+    var st = document.createElement('style');
+    st.textContent =
+        '.gp-bubble{position:fixed;z-index:99999;width:min(280px,calc(100vw - 24px));background:var(--blue,#0066ff);color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(0,0,0,.4);animation:gpPop .25s ease-out;font-family:inherit}' +
+        '.gp-bubble:before{content:"";position:absolute;width:0;height:0;border:9px solid transparent;left:24px}' +
+        '.gp-bubble.gp-arrow-top:before{top:-18px;border-bottom-color:var(--blue,#0066ff);border-top:0}' +
+        '.gp-bubble.gp-arrow-bottom:before{bottom:-18px;border-top-color:var(--blue,#0066ff);border-bottom:0}' +
+        '.gp-bubble .gp-text{font-size:12.5px;line-height:1.45;margin-bottom:10px}' +
+        '.gp-bubble .gp-actions{display:flex;justify-content:flex-end}' +
+        '.gp-bubble button{background:#fff;color:var(--blue,#0066ff);border:0;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}' +
+        '.gp-highlight{position:relative;z-index:99998;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue,#0066ff) !important;border-radius:10px}' +
+        '@keyframes gpPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}';
+    document.head.appendChild(st);
+
+    function _gpLimpiar() {
+        var b = document.getElementById('gp-bubble'); if (b) b.remove();
+        document.querySelectorAll('.gp-highlight').forEach(function (e) { e.classList.remove('gp-highlight'); });
+    }
+
+    function _gpMostrarPaso(pasos, i) {
+        _gpLimpiar();
+        if (i >= pasos.length) return;
+        var paso = pasos[i];
+        var el = document.querySelector(paso.sel);
+        if (!el) { _gpMostrarPaso(pasos, i + 1); return; } // si no está en pantalla en este momento, no corta la guía
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function () {
+            var r0 = el.getBoundingClientRect();
+            // 🆕 Si el elemento existe pero está oculto o sin tamaño en este
+            // momento, se saltea el paso en vez de dibujar la burbuja mal ubicada.
+            if (r0.width === 0 && r0.height === 0) { _gpMostrarPaso(pasos, i + 1); return; }
+            el.classList.add('gp-highlight');
+            var r = el.getBoundingClientRect();
+            var arribaDisponible = r.top > 160;
+            var b = document.createElement('div');
+            b.id = 'gp-bubble';
+            b.className = 'gp-bubble ' + (arribaDisponible ? 'gp-arrow-bottom' : 'gp-arrow-top');
+            var esUltimo = i === pasos.length - 1;
+            b.innerHTML = '<div class="gp-text">' + paso.texto + '</div>' +
+                '<div class="gp-actions"><button type="button" onclick="window._gpSiguiente()">' + (esUltimo ? 'Aceptar' : 'Siguiente') + '</button></div>';
+            document.body.appendChild(b);
+            var top = arribaDisponible ? (r.top - b.offsetHeight - 14) : (r.bottom + 14);
+            top = Math.max(10, Math.min(top, window.innerHeight - b.offsetHeight - 10));
+            var left = Math.min(Math.max(10, r.left), window.innerWidth - b.offsetWidth - 10);
+            b.style.top = top + 'px';
+            b.style.left = left + 'px';
+            window._gpSiguiente = function () { _gpMostrarPaso(pasos, i + 1); };
+        }, 380);
+    }
+
+    var GP_PASOS = [
+        { sel: '#btnSolicitudesSociedad', texto: 'Acá vas a ver quién pidió unirse a tu sociedad, para Aceptar o Rechazar cuando quieras.' },
+        { sel: '#cardMias', texto: 'Las sociedades de las que ya formás parte, con el objetivo compartido y el avance junto a tus compañeros.' },
+        { sel: '#gp-card-crear', texto: 'Creá una sociedad en tu ciudad y categoría para sumar compañeros y acortar los tiempos de envío del pedido.' },
+        { sel: '#gp-card-buscar', texto: 'Buscá sociedades abiertas en tu ciudad y categoría para unirte a una ya existente.' }
+    ];
+
+    // 🆕 Botón "Guía Práctica": reinicia siempre desde el paso 1.
+    window._gpIniciar = function () { _gpMostrarPaso(GP_PASOS, 0); };
+})();
 </script>
 </body>
 </html>
