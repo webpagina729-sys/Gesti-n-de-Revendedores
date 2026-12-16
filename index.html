@@ -6118,11 +6118,11 @@ function _segEstadoDe(docs) {
     return 'procesando';
 }
 
-async function _segFetch(url, ms) {
+async function _segFetch(url, ms, headers) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), ms || 9000);
     try {
-        const res = await fetch(url, { signal: ctrl.signal });
+        const res = await fetch(url, { signal: ctrl.signal, headers: headers || undefined });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return await res.json().catch(() => null);
     } finally { clearTimeout(t); }
@@ -6154,13 +6154,19 @@ let _sociedadesActivasPorNicho = {};
 async function cargarSeguimiento() {
     if (!currentCode) return;
     const cod = encodeURIComponent(currentCode);
+    // 🔒 /mias ahora exige sesión real del propio dueño (ver sociedadesworker.js).
+    let _hdrMiasSociedad;
+    try {
+        const us = (typeof _auth !== 'undefined') ? _auth.currentUser : (window.firebase && firebase.auth && firebase.auth().currentUser);
+        if (us) _hdrMiasSociedad = { 'Authorization': 'Bearer ' + (await us.getIdToken()) };
+    } catch (_) {}
     const [rStock, rDocs, rSociedad, rMiasSociedad] = await Promise.all([
         _segFetch(`${WORKER_MAYORISTA}/api/pedidos-stock?codigoVendedor=${cod}&estadoPedido=CONFIRMADO`).catch(e => { console.error('cargarSeguimiento stock:', e); return null; }),
         _segFetch(`${WORKER_PROVEEDORES}/api/pedidos-proveedor/revendedor?codigoVendedor=${cod}`).catch(e => { console.error('cargarSeguimiento docs:', e); return null; }),
         _segFetch(`${WORKER_SOCIEDADES}/seguimiento?codigo=${cod}`).catch(e => { console.error('cargarSeguimiento sociedad:', e); return null; }),
         // 🆕 Invitaciones de sociedad pendientes de responder — mismo endpoint
         // y mismo filtro que ya usa sociedad.html (ver /mias + miembros[].estado).
-        _segFetch(`${WORKER_SOCIEDADES}/mias?codigo=${cod}`).catch(e => { console.error('cargarSeguimiento mias (sociedad):', e); return null; }),
+        _segFetch(`${WORKER_SOCIEDADES}/mias?codigo=${cod}`, undefined, _hdrMiasSociedad).catch(e => { console.error('cargarSeguimiento mias (sociedad):', e); return null; }),
     ]);
     _invitacionesSociedadPendientes = Array.isArray(rMiasSociedad?.sociedades)
         ? rMiasSociedad.sociedades.reduce((acc, s) => acc + ((s.miembros || []).filter(m => m.codigo === currentCode && m.estado === 'pendiente_invitacion').length), 0)
