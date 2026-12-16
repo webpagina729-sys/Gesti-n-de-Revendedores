@@ -6154,7 +6154,7 @@ let _sociedadesActivasPorNicho = {};
 async function cargarSeguimiento() {
     if (!currentCode) return;
     const cod = encodeURIComponent(currentCode);
-    // 🔒 /mias ahora exige sesión real del propio dueño (ver sociedadesworker.js).
+    // 🔒 /mias y /seguimiento ahora exigen sesión real del propio dueño (ver sociedadesworker.js).
     let _hdrMiasSociedad;
     try {
         const us = (typeof _auth !== 'undefined') ? _auth.currentUser : (window.firebase && firebase.auth && firebase.auth().currentUser);
@@ -6163,7 +6163,7 @@ async function cargarSeguimiento() {
     const [rStock, rDocs, rSociedad, rMiasSociedad] = await Promise.all([
         _segFetch(`${WORKER_MAYORISTA}/api/pedidos-stock?codigoVendedor=${cod}&estadoPedido=CONFIRMADO`).catch(e => { console.error('cargarSeguimiento stock:', e); return null; }),
         _segFetch(`${WORKER_PROVEEDORES}/api/pedidos-proveedor/revendedor?codigoVendedor=${cod}`).catch(e => { console.error('cargarSeguimiento docs:', e); return null; }),
-        _segFetch(`${WORKER_SOCIEDADES}/seguimiento?codigo=${cod}`).catch(e => { console.error('cargarSeguimiento sociedad:', e); return null; }),
+        _segFetch(`${WORKER_SOCIEDADES}/seguimiento?codigo=${cod}`, undefined, _hdrMiasSociedad).catch(e => { console.error('cargarSeguimiento sociedad:', e); return null; }),
         // 🆕 Invitaciones de sociedad pendientes de responder — mismo endpoint
         // y mismo filtro que ya usa sociedad.html (ver /mias + miembros[].estado).
         _segFetch(`${WORKER_SOCIEDADES}/mias?codigo=${cod}`, undefined, _hdrMiasSociedad).catch(e => { console.error('cargarSeguimiento mias (sociedad):', e); return null; }),
