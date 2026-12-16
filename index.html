@@ -1339,11 +1339,6 @@ body.light-theme .lvl-panel-vermas { color:#000; }
 
         <!-- VIEW: PEDIDOS -->
         <div class="view active" id="view-pedidos">
-            <!-- 🆕 Disparador de la Guía Práctica guiada (burbujas paso a paso).
-                 Reinicia la guía desde el paso 1 cada vez que se toca, aunque
-                 ya se haya visto antes (ver IIFE "guía práctica" al final del
-                 archivo, función window._gpIniciar). -->
-            <button type="button" id="btn-gp-start" class="btn-gp-start" onclick="window._gpIniciar && window._gpIniciar()">🧭 Comenzar Guía Práctica</button>
             <div class="status-tabs">
                 <button class="stab pend active" id="stab-pendiente" onclick="switchStatus('pendiente')">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1861,6 +1856,13 @@ body.light-theme .lvl-panel-vermas { color:#000; }
             </div>
             <button class="modal-cancel" style="padding:6px 12px;flex:none" onclick="closeGuide()">✕</button>
         </div>
+
+        <!-- 🆕 Disparador de la Guía Práctica guiada (burbujas paso a paso).
+             Reinicia la guía desde el paso 1 cada vez que se toca, aunque
+             ya se haya visto antes (ver IIFE "guía práctica" al final del
+             archivo, función window._gpIniciar). -->
+        <button type="button" id="btn-gp-start" class="btn-gp-start" onclick="closeGuide();window._gpIniciar && window._gpIniciar()">🧭 Comenzar Guía Práctica</button>
+
         <div style="display:flex;flex-direction:column;gap:8px">
 
             <div class="guide-ribbon" onclick="toggleGuide(this)">
@@ -9059,6 +9061,7 @@ window.addEventListener('load', init);
         window._gpTerminar = function () {
             ovl.remove();
             _gpMarcarVista();
+            if (typeof openGuide === 'function') openGuide();
             _gpMostrarPaso([{ sel: '#btn-gp-start', texto: 'Cuando necesites terminar la Guía Practica dentro de ésta opción podés volver a activarla con mejor tiempo.', boton: 'Aceptar' }], 0, null);
         };
     }
