@@ -617,7 +617,10 @@ async function cargarMisSociedades() {
     const cont = document.getElementById('listaMias');
     if (!miCodigo) { cont.innerHTML = '<div class="empty">No se pudo identificar tu código de revendedor.</div>'; return; }
     try {
-        const res = await fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`);
+        const _idTokenMias = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
+        const res = await fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`, {
+            headers: { 'Authorization': 'Bearer ' + _idTokenMias }
+        });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Error');
         const todas = data.sociedades || [];
@@ -1160,7 +1163,9 @@ async function crearEInvitar(categoria, codigoInvitado) {
         // creaba una sociedad nueva, aunque ya hubiera una mía esperando gente.
         let sociedadId = null;
         try {
-            const resMias = await fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`);
+            const resMias = await fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`, {
+                headers: { 'Authorization': 'Bearer ' + _idTokenCEI }
+            });
             const dataMias = await resMias.json();
             const existente = (dataMias.sociedades || []).find(s =>
                 s.creadorCodigo === miCodigo && s.categoria === categoria && s.estado === 'abierta');
@@ -1221,9 +1226,12 @@ function cerrarDetalle() {
 
 async function refrescarDetalle(sociedadId) {
     try {
+        const _idTokenDet = firebase.auth().currentUser ? await firebase.auth().currentUser.getIdToken() : '';
         const [resObj, resMias] = await Promise.all([
             fetch(`${WORKER_SOCIEDADES}/objetivo?sociedadId=${encodeURIComponent(sociedadId)}`),
-            fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`)
+            fetch(`${WORKER_SOCIEDADES}/mias?codigo=${encodeURIComponent(miCodigo)}`, {
+                headers: { 'Authorization': 'Bearer ' + _idTokenDet }
+            })
         ]);
         const obj = await resObj.json();
         const mias = await resMias.json();
