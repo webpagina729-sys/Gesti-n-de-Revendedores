@@ -2996,11 +2996,15 @@ function _entregarFacturaPDF(doc, filename, estadoFactura, telefonoCliente, solo
     m.id = 'factura-lista-modal';
     m.className = 'modal-box';
     overlay.appendChild(m);
-    const pendiente = esPagado === false;
+    // 🔒 FIX: antes "pendiente" era cualquier cosa que no fuera "pagado",
+    // así que un pedido "confirmado" (seña ya abonada, resta el saldo) se
+    // mostraba igual que uno sin pagar nada — mismo criterio que ya
+    // distingue mensajeFactura más arriba.
+    const pendiente = estadoFactura !== 'pagado' && estadoFactura !== 'confirmado';
     m.innerHTML = `
         <div class="factura-modal-head">
             <div class="factura-modal-msg${pendiente ? ' pendiente' : ''}">
-                <span>${pendiente ? 'Factura pendiente — el pedido no fue pagado' : (soloCompartir ? 'Factura lista para enviar' : 'Factura descargada')}</span>
+                <span>${pendiente ? 'Factura pendiente — el pedido no fue pagado' : (estadoFactura === 'confirmado' ? 'Factura con saldo restante a abonar' : (soloCompartir ? 'Factura lista para enviar' : 'Factura descargada'))}</span>
             </div>
             <button class="factura-modal-close" onclick="document.getElementById('factura-lista-overlay').remove()" aria-label="Cerrar">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -3423,7 +3427,13 @@ function downloadClientInvoicePDF(id) {
     // 🆕 Pedido confirmado: seña abonada + resto a abonar (la factura sigue pendiente de pago)
     if (estadoFactura === 'confirmado') {
         const senaPagada = totalMayoristaPedido;
-        const restante = Math.max(0, (gananciaPedido > 0 ? gananciaPedido : (totalFin - senaPagada)));
+        // 🔒 FIX: antes se prefería gananciaPedido (la ganancia del revendedor)
+        // en vez de calcular el saldo directo — normalmente da lo mismo, pero
+        // gananciaPedido/totalFin/senaPagada tienen cada uno su propio
+        // fallback independiente a un dato viejo guardado, y si solo uno caía
+        // ahí, "RESTANTE A ABONAR" dejaba de coincidir con Total − Seña
+        // impresos al lado. Ahora siempre es el saldo real: Total − Seña.
+        const restante = Math.max(0, totalFin - senaPagada);
         const bw = 58, gp = 4;
         const xRest = boxXTotal - bw - gp;
         const xSena = xRest - bw - gp;
@@ -5024,8 +5034,12 @@ function loadData() {
 // desincronizados entre sí.
 function contarPedidosPorEstado() {
     const confirmadosIds = new Set(getPedidoList().map(x => x.id));
+    // 🔒 FIX: solo se excluía la etapa "confirmado" — un pedido ya PAGADO de
+    // verdad (en gananciasOficiales) seguía contando como "aprobado" acá,
+    // igual que ya se chequea correctamente en getPedidoStage().
+    const pagadoIds = new Set(getGananciasOficiales().map(g => g.id));
     const pend = pedidos.filter(p => p.estado === 'pendiente').length;
-    const apro = pedidos.filter(p => p.estado === 'pagado' && !confirmadosIds.has(p.id)).length;
+    const apro = pedidos.filter(p => p.estado === 'pagado' && !confirmadosIds.has(p.id) && !pagadoIds.has(p.id)).length;
     return { pend, apro };
 }
 
@@ -5068,7 +5082,11 @@ function renderAll() {
     // seguir apareciendo en "Pedidos aprobados" — si no, el revendedor cree
     // que todavía están pendientes de confirmar y se genera confusión.
     const confirmadosIds = new Set(getPedidoList().map(x => x.id));
-    const filtered = pedidos.filter(p => p.estado === activeStatus && !(p.estado === 'pagado' && confirmadosIds.has(p.id)));
+    // 🔒 FIX: mismo caso que contarPedidosPorEstado() — un pedido ya pagado
+    // de verdad (gananciasOficiales) también debe excluirse de "Pedidos
+    // Aprobados", no solo el que está en "Pedidos Confirmados".
+    const pagadoIds = new Set(getGananciasOficiales().map(g => g.id));
+    const filtered = pedidos.filter(p => p.estado === activeStatus && !(p.estado === 'pagado' && (confirmadosIds.has(p.id) || pagadoIds.has(p.id))));
     // 🆕 Cada categoría dinámica ("Agregar Categoría" en pedidos.html) ya
     // tiene acá su propia cinta/pestaña (ver _inyectarCintasCategoriasExtra,
     // llamada desde loadData() antes de que renderAll() corra), así que
@@ -5615,6 +5633,18 @@ async function _fsCargarPedidoListaConfirmados() {
 function aprobarPedido(id, btn) {
     const p = pedidos.find(x => x.id === id);
     if (!p) return;
+
+    // 🔒 FIX: un pedido que ya se pagó de verdad (gananciasOficiales) no debe
+    // poder "re-confirmarse" — sin este chequeo, si reaparecía en Pedidos
+    // Aprobados (bug ya corregido en contarPedidosPorEstado()/renderAll()),
+    // esto lo volvía a agregar a Pedidos Confirmados y desde ahí se podía
+    // reenviar a Mercado Pago, duplicando el cobro/registro de un pedido ya
+    // pagado. Queda como segunda barrera por si algún otro lugar del panel
+    // todavía muestra un pedido pagado por error.
+    if (getGananciasOficiales().some(g => g.id === id)) {
+        toast('Este pedido ya fue pagado — no se puede confirmar de nuevo', 'err');
+        return;
+    }
 
     // Guardar en lista Pedido local
     const list = getPedidoList();
